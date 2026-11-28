@@ -52,11 +52,11 @@ test("rotar conserva entradas, exporta con la nueva clave y permite borrar la co
   const readBackup = () => page.evaluate((key) => localStorage.getItem(key), backupKey);
   const backup = await readBackup();
   assertEntry((await openVault(current, JSON.parse(backup))).vault);
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.locator("#rekeyDeletePrevious").click();
+  await page.locator("#confirmCancel").click();
   expect(await readBackup()).toBe(backup);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#rekeyDeletePrevious").click();
+  await page.locator("#confirmOk").click();
   await expect.poll(readBackup).toBeNull();
 
   await page.locator("#lockButton").click();

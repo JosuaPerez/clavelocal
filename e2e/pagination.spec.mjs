@@ -59,8 +59,8 @@ test("eliminar la única entrada de la última página retrocede a la página v�
   for (let i = 0; i < 2; i += 1) await bottom.locator('[data-page-step="1"]').click();
   await expect(page.locator(".entry-card")).toHaveCount(1);
   await expect(bottom).toContainText("21–21 de 21 · Página 3 de 3");
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await page.locator("#confirmOk").click();
   await expect(bottom).toContainText("11–20 de 20 · Página 2 de 2");
   await expect(page.locator(".entry-card")).toHaveCount(10);
   await expect(bottom.locator('[data-page-step="1"]')).toBeDisabled();
@@ -90,8 +90,8 @@ test("acceso limpio, demo centrada y restauración disponible desde Ayuda", asyn
   await expect(page.locator("#helpDialog")).not.toBeVisible();
   await expect(page.locator("#importDialog")).toBeVisible();
   await page.locator("#importPassword").fill(password);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#importForm button[type=submit]").click();
+  await page.locator("#confirmOk").click();
   await expect(page.locator("#importDialog")).not.toBeVisible();
   await expect(page.locator("#authTitle")).toHaveText("Hola, Perfil de prueba");
 });

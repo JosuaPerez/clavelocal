@@ -367,3 +367,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
   .first-steps-list li button { grid-column: 2; justify-self: start; margin-top: 6px; }
 }
 .health-foot .microcopy { text-align: left; justify-content: flex-start; }
+
+/* Favoritas con estado visible, confirmaciones propias y textos de ayuda alineados. */
+.entry-actions button.favorite-toggle.on { color: var(--accent); }
+.entry-actions button.favorite-toggle.on svg path { fill: currentColor; }
+.entry-card:has(.favorite-toggle.on) { border-color: rgba(var(--accent-rgb), .28); }
+.confirm-dialog { width: min(440px, calc(100% - 30px)); }
+.confirm-dialog form { padding: 24px; }
+.confirm-dialog h2 { margin: 0 0 10px; font-size: 1.3rem; overflow-wrap: anywhere; }
+.confirm-dialog p { margin: 0 0 20px; color: var(--text-2); line-height: 1.5; }
+.confirm-dialog .dialog-actions { justify-content: flex-end; }
+.danger-button { background: var(--danger); border-color: var(--danger); color: #1a0709; }
+.danger-button:hover { filter: brightness(1.08); }
+.app-dialog .microcopy { justify-content: flex-start; text-align: left; }
+#appVersionLine { text-align: left; justify-content: flex-start; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .danger-button { color: #fff; } }

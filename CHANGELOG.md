@@ -4,6 +4,12 @@ Todos los cambios importantes se documentarán aquí siguiendo un esquema inspir
 
 ## [Sin publicar]
 
+## [0.6.3] - 2026-11-28
+
+- Favoritas: el corazón se rellena, la fila se destaca, el botón indica su estado (`aria-pressed`) y un aviso confirma «añadida/quitada de favoritas».
+- Eliminar una contraseña, eliminar la copia anterior y reemplazar la bóveda al importar usan un diálogo propio, con acción destructiva en rojo y «Cancelar» enfocado, en lugar del cuadro del sistema.
+- Los textos de ayuda de los diálogos (Ajustes de bloqueo, Ayuda) se alinean a la izquierda.
+
 ## [0.6.2] - 2026-11-28
 
 - Salud de la bóveda rediseñada: resumen con barra de progreso, pestañas (repetidas, cortas o predecibles, sin editar), grupos repetidos como etiquetas con «Ver más», cabecera y botón Cerrar siempre visibles y un único scroll interno.
