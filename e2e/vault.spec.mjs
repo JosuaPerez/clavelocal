@@ -43,8 +43,8 @@ test("importación con clave incorrecta no reemplaza; restauración válida func
   await expect(page.locator("#importError")).toContainText("No se pudo");
   expect(await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1"))).toBe(stored);
   await page.locator("#importPassword").fill(secret);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#importForm button[type=submit]").click();
+  await page.locator("#confirmOk").click();
   await expect(page.locator("#importDialog")).not.toBeVisible();
   await page.locator("#masterPassword").fill(secret);
   await page.locator("#authSubmit").click();

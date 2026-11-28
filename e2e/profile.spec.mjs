@@ -58,8 +58,8 @@ test("bóveda antigua se personaliza después de autenticar sin perder entradas;
   await page.locator("#lockButton").click();
   await page.locator("#importFile").setInputFiles({ name: "copia.json", mimeType: "application/json", buffer: Buffer.from(backup) });
   await page.locator("#importPassword").fill(password);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#importForm button[type=submit]").click();
+  await page.locator("#confirmOk").click();
   await expect(page.locator("#authTitle")).toHaveText("Hola, Mi usuario");
 });
 test("un guardado que termina después de bloquear no repuebla la sesión ni el saludo oculto", async ({ page }) => {

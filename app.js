@@ -399,7 +399,7 @@ async function deleteRekeyBackup() {
   if (!state.key || busy || rekeyPrevious === null) return;
   const previous = rekeyPrevious;
   const generation = session;
-  if (!confirm("Eliminar esta copia anterior local es irreversible. Los archivos exportados fuera de ClaveLocal se conservan. ¿Eliminar la copia local?")) return;
+  if (!(await confirmAction({ title: "Eliminar la copia anterior", message: "Es irreversible. Los archivos exportados fuera de ClaveLocal se conservan.", confirmText: "Eliminar copia local", danger: true }))) return;
   if (generation !== session || busy) return;
   try {
     await withStorageLock(() => {
@@ -572,8 +572,12 @@ function renderEntries() {
 
     const actions = document.createElement("div");
     actions.className = "entry-actions";
+    const favoriteButton = createButton(entry.favorite ? "Quitar de favoritas" : "Añadir a favoritas", entry.favorite ? "M12 20.5 3.8 13A5 5 0 0 1 11 6.1l1 .9 1-.9A5 5 0 0 1 20.2 13L12 20.5Z" : "M12 20.5 3.8 13A5 5 0 0 1 11 6.1l1 .9 1-.9A5 5 0 0 1 20.2 13L12 20.5Z", () => toggleFavorite(entry.id));
+    favoriteButton.classList.add("favorite-toggle");
+    favoriteButton.classList.toggle("on", Boolean(entry.favorite));
+    favoriteButton.setAttribute("aria-pressed", String(Boolean(entry.favorite)));
     actions.append(
-      createButton(entry.favorite ? "Quitar de favoritas" : "Añadir a favoritas", entry.favorite ? "M12 20.5 3.8 13A5 5 0 0 1 11 6.1l1 .9 1-.9A5 5 0 0 1 20.2 13L12 20.5Z" : "M12 20.5 3.8 13A5 5 0 0 1 11 6.1l1 .9 1-.9A5 5 0 0 1 20.2 13L12 20.5Z", () => toggleFavorite(entry.id)),
+      favoriteButton,
       createButton("Copiar contraseña", "M8 8h11v11H8V8Zm-3 8H4V4h12v1", () => copySecret(entry.password)),
       createButton("Editar", "m4 20 4.2-1 10.7-10.7-3.2-3.2L5 15.8 4 20Zm9.8-12.8 3.2 3.2", () => openEntryDialog(entry)),
       createButton("Eliminar", "M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5", () => deleteEntry(entry), "danger")
@@ -679,11 +683,12 @@ async function toggleFavorite(id) {
   entry.favorite = !entry.favorite;
   try { await persistVault(next); } catch (error) { showToast(error.message); return; }
   renderEntries();
+  showToast(entry.favorite ? `${entry.site} añadida a favoritas` : `${entry.site} quitada de favoritas`);
 }
 
 async function deleteEntry(entry) {
   if (state.demo) return;
-  if (!confirm(`¿Eliminar la contraseña de ${entry.site}? Esta acción no se puede deshacer.`)) return;
+  if (!(await confirmAction({ title: `Eliminar ${entry.site}`, message: "Se borrará esta contraseña de tu bóveda. No se puede deshacer.", confirmText: "Eliminar contraseña", danger: true }))) return;
   const next = { ...state.vault, entries: state.vault.entries.filter((item) => item.id !== entry.id) };
   try { await persistVault(next); } catch (error) { showToast(error.message); return; }
   renderEntries();
@@ -1030,7 +1035,7 @@ async function confirmImport(event) {
     const key = await deriveKey(password, salt);
     const migrated = await encryptVault(key, opened.vault, salt);
     if (session !== generation || pendingImport !== imported) return;
-    if (!confirm(`Copia verificada: ${opened.vault.entries.length} entradas. ¿Reemplazar la bóveda? Conservaremos una copia cifrada anterior cuando exista.`)) return;
+    if (!(await confirmAction({ title: "Reemplazar la bóveda", message: `Copia verificada con ${opened.vault.entries.length} entradas. Conservaremos una copia cifrada anterior cuando exista.`, confirmText: "Reemplazar bóveda", danger: true }))) return;
     await withStorageLock(() => {
       if (session !== generation) throw new Error("Operación cancelada");
       store.commit(migrated);
@@ -1087,6 +1092,25 @@ function startDemo() {
 }
 
 let toastTimer;
+// Sustituye a confirm() del sistema: mismo aspecto que el resto de la app y texto específico en cada acción.
+function confirmAction({ title, message, confirmText = "Confirmar", danger = false }) {
+  const dialog = $("#confirmDialog");
+  $("#confirmTitle").textContent = title;
+  $("#confirmMessage").textContent = message;
+  const ok = $("#confirmOk");
+  ok.textContent = confirmText;
+  ok.classList.toggle("danger-button", danger);
+  return new Promise((resolve) => {
+    const finish = (value) => { dialog.removeEventListener("close", onClose); ok.onclick = null; $("#confirmCancel").onclick = null; if (dialog.open) dialog.close(); resolve(value); };
+    const onClose = () => finish(false);
+    ok.onclick = () => finish(true);
+    $("#confirmCancel").onclick = () => finish(false);
+    dialog.addEventListener("close", onClose);
+    dialog.showModal();
+    $("#confirmCancel").focus();
+  });
+}
+
 function showToast(message) {
   elements.toast.textContent = message;
   elements.toast.classList.add("show");

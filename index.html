@@ -185,6 +185,17 @@
       </div>
     </dialog>
 
+    <dialog id="confirmDialog" class="app-dialog confirm-dialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <form method="dialog">
+        <h2 id="confirmTitle"></h2>
+        <p id="confirmMessage"></p>
+        <div class="dialog-actions">
+          <button id="confirmCancel" class="secondary-button" type="button">Cancelar</button>
+          <button id="confirmOk" class="primary-button" type="button">Confirmar</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="healthDialog" class="app-dialog health-dialog" aria-labelledby="healthTitle">
       <div class="health-content">
         <header class="health-head">
