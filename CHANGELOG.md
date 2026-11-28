@@ -4,6 +4,12 @@ Todos los cambios importantes se documentarán aquí siguiendo un esquema inspir
 
 ## [Sin publicar]
 
+## [0.6.2] - 2026-11-28
+
+- Salud de la bóveda rediseñada: resumen con barra de progreso, pestañas (repetidas, cortas o predecibles, sin editar), grupos repetidos como etiquetas con «Ver más», cabecera y botón Cerrar siempre visibles y un único scroll interno.
+- Escritorio: la ventana se aprovecha por completo y solo se desplaza la lista de contraseñas; el menú lateral es más compacto y no muestra barra de scroll.
+- Los avisos de copia y de primeros pasos ocupan menos alto para dejar la lista a la vista.
+
 ## [0.6.1] - 2026-11-27
 
 - Interfaz renovada («caja fuerte»): paleta de grafito y latón con tema claro y oscuro automático, mayor contraste y tamaño mínimo de texto, etiquetas en minúscula sin adornos, titular de acceso sin cursiva de color y beneficios sin numeración. Se oculta el segundo icono de ojo que WebView2 añadía a los campos de clave.
