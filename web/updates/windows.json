@@ -1,11 +1,11 @@
 {
-  "version": "0.6.2",
-  "notes": "0.6.2: salud de la bóveda con pestañas y resumen, un solo scroll en escritorio y avisos más compactos.",
-  "pub_date": "2026-11-28T19:18:52.000Z",
+  "version": "0.6.3",
+  "notes": "0.6.3: favoritas con estado visible, confirmaciones propias al eliminar y textos de ayuda alineados.",
+  "pub_date": "2026-11-28T20:16:28.000Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZDJFbFpQYU9aSDg1YnVDYkpmcDYxU1VNRHczQmlEdFBpTnZOWmc2enFyNXBIMzJZR2ZDb21HQ0dCY3FIaFJ3aGVGSlVVY09Dd3krVTc1VXV3alNOZ2p4Vk01MDh3NGc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1ODkzNTMyCWZpbGU6Q2xhdmVMb2NhbF8wLjYuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MC42LjIKbVZOdkhadEJwYnZZSXMrQ0o3NHBZMXB1dkt6MDNqTVFRaXc2WlIyd3BpWUhFS293NzI3Y0l5eXZOSlJtZFZvdmd2TlZXY1lwM0ZnM2pseEk2cjRLQ1E9PQo=",
-      "url": "https://github.com/JosuaPerez/clavelocal/releases/download/v0.6.2/ClaveLocal_0.6.2_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZDJFbFpQYU9aSDl2cHBudnovRmpkakhRWDVnL1JaSWJYQTREWVhmNE95Q2ltWEJSWWorbzFmVENqUkFoaU9xbHNONDBQL1h5RDBlZHRnSXIvcGt3WFErVllOcWR6a3drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1ODk2OTg4CWZpbGU6Q2xhdmVMb2NhbF8wLjYuM194NjQtc2V0dXAuZXhlCXZlcnNpb246MC42LjMKcFpjSXg4b25wUTdCQ3pDQ0l3Vi9QMEhUNytHcUlvemlPYmxoYXhGczJtVGtLMysyR3I3OTYwWC9rUGQ4YkttNVgxbVRMRlZNRmlFVm9ERHJZSW8xQUE9PQo=",
+      "url": "https://github.com/JosuaPerez/clavelocal/releases/download/v0.6.3/ClaveLocal_0.6.3_x64-setup.exe"
     }
   }
 }
