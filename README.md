@@ -18,7 +18,7 @@ ClaveLocal nace de una idea sencilla: una herramienta de contraseñas debería s
 - Búsqueda, categorías y favoritos.
 - Generador de contraseñas y de frases (estilo Diceware) con lista propia en español.
 - Salud de la bóveda: revisión local de claves cortas o predecibles, repetidas y entradas sin editar; no usa red.
-- Listas de cinco entradas por página, con Anterior y Siguiente debajo de la lista y búsqueda sobre todos los resultados de la categoría seleccionada.
+- Listas de diez entradas por página, con Anterior y Siguiente debajo de la lista y búsqueda sobre todos los resultados de la categoría seleccionada.
 - Copia rápida y limpieza del portapapeles después de 30 segundos cuando el navegador lo permite.
 - Bloqueo automático: 5 minutos sin actividad e inmediato al ocultar por defecto; desde Ajustes de bloqueo se pueden elegir otros plazos.
 - Exportación e importación de copias cifradas.
@@ -114,6 +114,10 @@ Antes de proponer cambios, consulta [CONTRIBUTING.md](CONTRIBUTING.md), [SECURIT
 2. **Privacidad verificable:** sin telemetría ni recopilación silenciosa.
 3. **Seguridad comprensible:** decisiones documentadas y código fácil de revisar.
 4. **Evolución abierta:** las mejoras se discuten mediante issues y pull requests.
+
+## Firma de código y privacidad
+
+El instalador de Windows aún no tiene firma de editor; consulta la [política de firma de código](docs/CODE_SIGNING_POLICY.md) y la [política de privacidad](docs/PRIVACY.md).
 
 ## Licencia
 
