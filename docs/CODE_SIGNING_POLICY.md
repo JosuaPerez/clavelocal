@@ -1,6 +1,6 @@
 # Política de firma de código
 
-Estado: **solicitud en trámite**. Hasta que SignPath Foundation la apruebe, los instaladores de ClaveLocal no llevan firma de editor (Authenticode) y Windows puede mostrar un aviso de SmartScreen. Cuando se apruebe, se publicará aquí y en la página de descarga la mención oficial de SignPath Foundation.
+Estado: **sin firma de editor por ahora**. Los instaladores de ClaveLocal no llevan firma Authenticode y Windows puede mostrar un aviso de SmartScreen. La solicitud al programa gratuito de SignPath Foundation no fue aprobada todavía por falta de visibilidad pública del proyecto; se volverá a solicitar cuando tenga más adopción, y mientras tanto se evalúan otras opciones de firma. Cuando haya una firma válida se indicará aquí y en la página de descarga.
 
 ## Qué se firma
 
