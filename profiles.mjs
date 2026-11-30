@@ -72,6 +72,8 @@ export function loadProfiles(storage) {
   }
   // A fresh install with nothing to index leaves the storage untouched.
   if (raw === null && index.profiles.length === 0) return index;
+  const serialized = JSON.stringify({ version: 1, last: index.lastId, profiles: index.profiles });
+  if (raw === serialized) return index;
   try { persist(storage, index); } catch { /* A failed cache write never blocks the app. */ }
   return index;
 }

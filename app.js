@@ -64,13 +64,17 @@ function activeKeys() {
   return profileKeys(state.profileId);
 }
 
+// Refuses while an operation is in flight; otherwise locks first so a session never outlives its vault.
 function selectProfile(id) {
   const keys = profileKeys(id);
+  if (busy) return false;
+  if (state.key || state.demo) lockVault();
   store = new VaultStore(localStorage, keys.vault);
   state.profileId = id;
   try { if (loadProfiles(localStorage).profiles.some((p) => p.id === id)) setLastProfile(localStorage, id); }
   catch { /* Remembering the last profile is best effort. */ }
   configureAuth();
+  return true;
 }
 
 // The greeting of the main profile keeps using the legacy cache; other profiles use the index.
@@ -94,21 +98,22 @@ function getStoredVault() {
   return store.read();
 }
 
-async function withStorageLock(operation) {
+async function withStorageLock(operation, target = store) {
   if (!navigator.locks) throw new Error("Este navegador no permite guardar de forma segura. Utiliza una versión actual de Edge, Chrome o Firefox.");
-  return navigator.locks.request(store.storageKey, operation);
+  return navigator.locks.request(target.storageKey, operation);
 }
 
 async function persistVault(next) {
   if (!state.key || busy) throw new Error("Hay otra operación en curso o la bóveda está bloqueada.");
   busy = true;
   const generation = session;
+  const target = store;
   try {
     const encrypted = await encryptVault(state.key, next, state.salt, state.iterations);
     await withStorageLock(() => {
-      if (generation !== session || !state.key) throw new Error("La bóveda se bloqueó antes de guardar. Vuelve a abrirla.");
-      store.commit(encrypted);
-    });
+      if (generation !== session || !state.key || target !== store) throw new Error("La bóveda se bloqueó antes de guardar. Vuelve a abrirla.");
+      target.commit(encrypted);
+    }, target);
     if (generation !== session || !state.key) throw new Error("La bóveda se bloqueó durante el guardado. Vuelve a abrirla para comprobar los cambios.");
     state.vault = next;
   } finally { busy = false; }
@@ -394,9 +399,10 @@ async function saveChangeKey(event) {
   $("#changeKeyFields").disabled = true;
   $("#saveChangeKey").disabled = true;
   const generation = session;
-  const isUnlocked = () => generation === session && Boolean(state.key);
+  const target = store;
+  const isUnlocked = () => generation === session && Boolean(state.key) && target === store;
   try {
-    await withStorageLock(() => rekeySession(store, {
+    await withStorageLock(() => rekeySession(target, {
       current, next, vault: state.vault,
       isCurrent: () => isUnlocked() && dialog.open,
       onCommit: ({ key, salt, iterations, previous }) => {
@@ -432,12 +438,13 @@ async function deleteRekeyBackup() {
   if (!state.key || busy || rekeyPrevious === null) return;
   const previous = rekeyPrevious;
   const generation = session;
+  const target = store;
   if (!(await confirmAction({ title: "Eliminar la copia anterior", message: "Es irreversible. Los archivos exportados fuera de ClaveLocal se conservan.", confirmText: "Eliminar copia local", danger: true }))) return;
   if (generation !== session || busy) return;
   try {
     await withStorageLock(() => {
-      if (generation !== session || !state.key || busy) return;
-      store.removePreviousBackup(previous);
+      if (generation !== session || !state.key || busy || target !== store) return;
+      target.removePreviousBackup(previous);
       rekeyPrevious = null;
       $("#rekeyDeletePrevious").disabled = true;
       $("#rekeyRecoveryStatus").textContent = "Copia anterior local eliminada.";
@@ -1062,6 +1069,8 @@ async function confirmImport(event) {
   busy = true;
   const generation = session;
   const imported = pendingImport;
+  const target = store;
+  const pid = state.profileId;
   try {
     const password = $("#importPassword").value;
     const opened = await openVault(password, imported);
@@ -1071,12 +1080,12 @@ async function confirmImport(event) {
     if (session !== generation || pendingImport !== imported) return;
     if (!(await confirmAction({ title: "Reemplazar la bóveda", message: `Copia verificada con ${opened.vault.entries.length} entradas. Conservaremos una copia cifrada anterior cuando exista.`, confirmText: "Reemplazar bóveda", danger: true }))) return;
     await withStorageLock(() => {
-      if (session !== generation) throw new Error("Operación cancelada");
-      store.commit(migrated);
+      if (session !== generation || target !== store) throw new Error("Operación cancelada");
+      target.commit(migrated);
       clearLastExport();
-    });
-    if (generation !== session) return;
-    if (state.profileId === MAIN_ID) cacheProfile(localStorage, opened.vault.profile);
+    }, target);
+    if (generation !== session || target !== store) return;
+    if (pid === MAIN_ID) cacheProfile(localStorage, opened.vault.profile);
     syncProfileName(opened.vault.profile);
     lockVault("Copia verificada y restaurada. Abre tu bóveda.");
   } catch {
@@ -1096,7 +1105,11 @@ function renderProfile() {
 // Keeps the index name equal to the name stored in the authenticated vault.
 function syncProfileName(profile) {
   if (!profile) return;
-  try { renameProfile(localStorage, state.profileId, profile.username); }
+  try {
+    // Skip the write when the index already agrees: it would fire storage events in other windows.
+    if (loadProfiles(localStorage).profiles.find((p) => p.id === state.profileId)?.name === profile.username) return;
+    renameProfile(localStorage, state.profileId, profile.username);
+  }
   catch { /* A duplicate or missing index entry never blocks the vault. */ }
 }
 

@@ -169,3 +169,13 @@ test("loadProfiles no escribe nada en una instalación sin bóvedas", () => {
   assert.deepEqual(loadProfiles(storage), { profiles: [], lastId: null });
   assert.equal(storage.values.size, 0);
 });
+
+test("loadProfiles no reescribe un índice que ya está en formato canónico", () => {
+  const storage = memoryStorage();
+  addProfile(storage, "Ana");
+  let writes = 0;
+  const original = storage.setItem;
+  storage.setItem = (k, v) => { writes++; original(k, v); };
+  loadProfiles(storage);
+  assert.equal(writes, 0);
+});

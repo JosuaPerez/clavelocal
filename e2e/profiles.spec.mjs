@@ -32,3 +32,21 @@ test("una instalación nueva crea el perfil main en el índice", async ({ page }
   const index = await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profiles.v1")));
   expect(index.profiles).toEqual([{ id: "main", name: "Ana" }]);
 });
+
+test("renderProfile no reescribe el índice cuando el nombre ya coincide", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#authUsername").fill("Ana");
+  await page.locator("#masterPassword").fill(password);
+  await page.locator("#confirmPassword").fill(password);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#vaultGreeting")).toHaveText("Hola, Ana");
+  await page.evaluate(() => {
+    window.__indexWrites = 0;
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) { if (key === "clavelocal.profiles.v1") window.__indexWrites++; return original.call(this, key, value); };
+  });
+  await page.locator("#profileButton").click();
+  await page.locator("#saveProfile").click();
+  await expect(page.locator("#profileDialog")).not.toBeVisible();
+  expect(await page.evaluate(() => window.__indexWrites)).toBe(0);
+});
