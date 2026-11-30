@@ -469,3 +469,22 @@ test("eliminar el usuario abierto desde Mi perfil recomienda exportar y bloquea 
   expect(await page.evaluate(() => ["clavelocal.vault.v1", "clavelocal.profile.v1"].map((k) => localStorage.getItem(k)))).toEqual([null, null]);
   expect(await snapshot(page, `/\\.[0-9a-f]{8}(\\.|$)/.test(k)`)).toEqual(anaBefore);
 });
+
+test("eliminar en una pestaña no deja a otra con un usuario borrado en Crea tu perfil", async ({ page, context }) => {
+  await twoProfiles(page);
+  await page.locator("#lockButton").click();
+  const other = await context.newPage();
+  await other.goto("/");
+  await other.locator("#profilePicker button.profile-choice", { hasText: "Ana" }).click();
+  await expect(other.locator("#authTitle")).toHaveText("Hola, Ana");
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Ana" }).click();
+  await page.locator("#deleteProfileButton").click();
+  await page.locator("#deleteProfileConfirmName").fill("Ana");
+  await page.locator("#deleteProfileConfirm").click();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  await expect(other.locator("#authTitle")).toHaveText("Hola, Josua");
+  await other.locator("#masterPassword").fill(passwordA);
+  await other.locator("#authSubmit").click();
+  await expect(other.locator("#entryList")).toContainText("Correo A");
+  expect(await other.evaluate(() => Object.keys(localStorage).filter((k) => /\.[0-9a-f]{8}(\.|$)/.test(k)))).toEqual([]);
+});

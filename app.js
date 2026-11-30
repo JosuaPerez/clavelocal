@@ -1227,6 +1227,17 @@ function showProfileDialog() {
   $("#profileUsername").focus();
 }
 
+// Another window may have deleted the selected user: never leave first-access open for a dead id.
+function dropStaleProfile() {
+  if (busy || state.adding) return false;
+  try {
+    const { profiles } = loadProfiles(localStorage);
+    if (profiles.some((p) => p.id === state.profileId) || store.read() !== null) return false;
+    if (state.profileId === MAIN_ID && profiles.length === 0) return false;
+    return selectProfile(profiles[0]?.id ?? MAIN_ID);
+  } catch { return false; }
+}
+
 function deleteProfileName() {
   try { const found = loadProfiles(localStorage).profiles.find((p) => p.id === state.profileId); if (found) return found.name; } catch { /* Falls back to the cached name. */ }
   return activeProfileName() ?? "";
@@ -1238,6 +1249,7 @@ function showDeleteProfileDialog() {
   const open = Boolean(state.key);
   $("#profileDialog").close();
   $("#deleteProfileDialog").dataset.expectedName = name;
+  $("#deleteProfileDialog").dataset.expectedId = state.profileId;
   $("#deleteProfileTitle").textContent = name ? `Eliminar a ${name}` : "Eliminar este usuario";
   $("#deleteProfileMessage").textContent = `Se borrarán de este equipo la bóveda cifrada, la copia anterior y los ajustes de este usuario. No se puede deshacer y no podemos recuperar tu clave maestra.${open ? " Antes de continuar, exporta una copia cifrada si quieres conservar tus contraseñas." : ""} Los demás usuarios no se tocan.`;
   $("#deleteProfileConfirmName").value = "";
@@ -1257,7 +1269,8 @@ async function confirmDeleteProfile(event) {
   const dialog = $("#deleteProfileDialog");
   const expected = dialog.dataset.expectedName ?? "";
   if (busy || !expected || $("#deleteProfileConfirmName").value !== expected) return;
-  const id = state.profileId;
+  const id = dialog.dataset.expectedId;
+  if (!id || id !== state.profileId) { dialog.close(); return; }
   const keys = profileKeys(id);
   // Lock first: it bumps the session so no in-flight save can recreate the vault.
   if (state.key || state.demo) lockVault();
@@ -1278,6 +1291,7 @@ async function confirmDeleteProfile(event) {
   elements.authError.textContent = "";
   selectProfile(next);
   showToast("Usuario eliminado.");
+  (elements.masterPassword.offsetParent !== null ? elements.masterPassword : $("#authUsername")).focus();
 }
 
 async function saveProfile(event) {
@@ -1379,7 +1393,7 @@ function bindEvents() {
   $("#deleteProfileConfirmName").addEventListener("input", updateDeleteConfirm);
   $("#deleteProfileForm").addEventListener("submit", confirmDeleteProfile);
   $("#deleteProfileCancel").addEventListener("click", () => $("#deleteProfileDialog").close());
-  $("#deleteProfileDialog").addEventListener("close", () => { $("#deleteProfileConfirmName").value = ""; $("#deleteProfileError").textContent = ""; $("#deleteProfileConfirm").disabled = true; delete $("#deleteProfileDialog").dataset.expectedName; });
+  $("#deleteProfileDialog").addEventListener("close", () => { $("#deleteProfileConfirmName").value = ""; $("#deleteProfileError").textContent = ""; $("#deleteProfileConfirm").disabled = true; delete $("#deleteProfileDialog").dataset.expectedName; delete $("#deleteProfileDialog").dataset.expectedId; });
   setupUpdater();
   $("#csvImportButton").addEventListener("click", () => { importIntent = "other"; elements.importFile.accept = ".csv,.json,text/csv,application/json"; elements.importFile.click(); });
   $("#csvForm").addEventListener("submit", confirmCsv);
@@ -1410,7 +1424,9 @@ function bindEvents() {
   elements.generatorDialog.addEventListener("close", () => { elements.generatedPassword.textContent = ""; });
   window.addEventListener("storage", (event) => {
     if (event.key === store.storageKey || event.key === null) lockVault("La bóveda cambió en otra ventana. Vuelve a abrirla.");
-    else if ((event.key === PROFILE_KEY || event.key === PROFILES_KEY) && !state.key && !state.demo) configureAuth();
+    else if ((event.key === PROFILE_KEY || event.key === PROFILES_KEY) && !state.key && !state.demo) {
+      if (!dropStaleProfile()) configureAuth();
+    }
     else if (event.key === activeKeys().lastExport) updateExportReminder();
   });
   elements.authForm.addEventListener("submit", handleAuth);

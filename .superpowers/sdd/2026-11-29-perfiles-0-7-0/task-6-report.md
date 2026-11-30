@@ -18,3 +18,9 @@
 - Eliminar siempre actua sobre el usuario activo/seleccionado (lo unico que la UI permite).
 - No se tocan claves de otros perfiles (test compara localStorage byte a byte).
 - Otras pestanas reciben el evento storage y se bloquean (comportamiento existente).
+
+## Fix round 1
+- IMPORTANT: `dropStaleProfile()` en app.js; el listener `storage` (PROFILE_KEY/PROFILES_KEY, sin sesion) lo llama antes de `configureAuth()`: si el id seleccionado ya no esta en el indice y no hay boveda, hace `selectProfile(primero restante | MAIN)`. No actua con busy/adding ni con main sin perfiles.
+- Test e2e de dos paginas del mismo contexto: RED sin el fix (falla toHaveText de #authTitle), GREEN con el fix; la segunda pestana entra a Josua y no queda ninguna clave huerfana.
+- MINOR: `dataset.expectedId` fijado al abrir el dialogo y usado al confirmar (si no coincide con el activo, cierra sin borrar); foco a #masterPassword (o #authUsername) tras borrar. Test unitario: removeProfile ya cubierto en test/profiles.test.mjs (lineas 110-139), no se anade nada.
+- Comandos: `CLAVELOCAL_BROWSER=... npx playwright test e2e/profiles.spec.mjs` -> 24 passed; `npm test` -> 111 pass, 0 fail; `npm run build && npm run test:e2e` -> 80 passed (el flaky first-steps paso esta vez).
