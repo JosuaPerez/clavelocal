@@ -1,6 +1,6 @@
 "use strict";
 
-import { STORAGE_KEY, MAX_FILE_BYTES, VaultStore, randomBytes, deriveKey, encryptVault, openVault, validateEnvelope } from "./vault.mjs";
+import { MAX_FILE_BYTES, VaultStore, randomBytes, deriveKey, encryptVault, openVault, validateEnvelope } from "./vault.mjs";
 import { parseCsv, planCsvImport } from "./csv.mjs";
 import { SOURCE_LABELS, detectCsvSource, isBitwardenExport, planBitwardenExport } from "./importers.mjs";
 import { PROFILE_KEY, normalizeUsername, readCachedProfile, cacheProfile } from "./profile.mjs";
@@ -12,11 +12,12 @@ import { analyzeVault } from "./health.mjs";
 import { generatePassphrase, passphraseEntropyBits } from "./passphrase.mjs";
 import { passphraseWords } from "./wordlist-es.mjs";
 import { APP_VERSION } from "./version.mjs";
-import { firstSteps, LOCK_REVIEWED_KEY, HEALTH_REVIEWED_KEY, DISMISSED_KEY } from "./firststeps.mjs";
+import { firstSteps } from "./firststeps.mjs";
+import { PROFILES_KEY, MAIN_ID, profileKeys, loadProfiles, addProfile, renameProfile, setLastProfile } from "./profiles.mjs";
 const PAGE_SIZE = 10;
-const LAST_EXPORT_KEY = "clavelocal.last-export.v1";
 const EXPORT_REMINDER_MS = 30 * 24 * 60 * 60 * 1000;
-const store = new VaultStore(localStorage);
+// The active profile decides which vault and which per-profile flags the app touches.
+let store = new VaultStore(localStorage, profileKeys(MAIN_ID).vault);
 let pendingImport = null;
 let busy = false;
 let session = 0;
@@ -29,6 +30,7 @@ let authReadable = false;
 let rekeyPrevious = null;
 
 const state = {
+  profileId: MAIN_ID,
   key: null,
   vault: { version: 1, entries: [] },
   filter: "all",
@@ -58,13 +60,43 @@ const elements = {
   generatorStrengthLabel: $("#generatorStrengthLabel"), toast: $("#toast"), importFile: $("#importFile"),
 };
 
+function activeKeys() {
+  return profileKeys(state.profileId);
+}
+
+function selectProfile(id) {
+  const keys = profileKeys(id);
+  store = new VaultStore(localStorage, keys.vault);
+  state.profileId = id;
+  try { if (loadProfiles(localStorage).profiles.some((p) => p.id === id)) setLastProfile(localStorage, id); }
+  catch { /* Remembering the last profile is best effort. */ }
+  configureAuth();
+}
+
+// The greeting of the main profile keeps using the legacy cache; other profiles use the index.
+function activeProfileName() {
+  if (state.profileId === MAIN_ID) return readCachedProfile(localStorage)?.username ?? null;
+  try { return loadProfiles(localStorage).profiles.find((p) => p.id === state.profileId)?.name ?? null; }
+  catch { return null; }
+}
+
+// Called once a brand new vault exists. Never adopts a vault that was already there.
+function registerNewProfile(username) {
+  try {
+    const { profiles } = loadProfiles(localStorage);
+    if (profiles.some((p) => p.id === state.profileId)) renameProfile(localStorage, state.profileId, username);
+    else if (profiles.length === 0 && state.profileId === MAIN_ID) addProfile(localStorage, username);
+    setLastProfile(localStorage, state.profileId);
+  } catch { /* The index is rebuilt from the vaults on the next load. */ }
+}
+
 function getStoredVault() {
   return store.read();
 }
 
 async function withStorageLock(operation) {
   if (!navigator.locks) throw new Error("Este navegador no permite guardar de forma segura. Utiliza una versión actual de Edge, Chrome o Firefox.");
-  return navigator.locks.request(STORAGE_KEY, operation);
+  return navigator.locks.request(store.storageKey, operation);
 }
 
 async function persistVault(next) {
@@ -93,7 +125,8 @@ function configureAuth() {
     return;
   }
   authReadable = true;
-  const profile = exists ? readCachedProfile(localStorage) : null;
+  const name = exists ? activeProfileName() : null;
+  const profile = name ? { username: name } : null;
   $("#authUsernameGroup").hidden = exists;
   $("#authUsername").required = !exists;
   $("#profileAvatar").hidden = !profile;
@@ -189,7 +222,7 @@ async function handleAuth(event) {
         creating = true;
         return { version: 1, entries: [], profile: { version: 1, username } };
       }, () => generation === session);
-      if (creating) clearLastExport();
+      if (creating) { clearLastExport(); registerNewProfile(username); }
       if (generation !== session) throw new Error("Operación cancelada");
       state.key = opened.key;
       state.salt = opened.salt;
@@ -302,7 +335,7 @@ function showSettings() {
   $("#settingsError").textContent = "";
   $("#settingsDialog").showModal();
   $("#idleMinutes").focus();
-  setFlag(LOCK_REVIEWED_KEY);
+  setFlag(activeKeys().lockReviewed);
   renderFirstSteps();
 }
 
@@ -515,7 +548,7 @@ function showHealth() {
   selectHealthTab(HEALTH_TABS.find((tab) => counts[tab] > 0) || "Reused");
   $("#healthDialog").showModal();
   $("#healthTitle").focus();
-  setFlag(HEALTH_REVIEWED_KEY);
+  setFlag(activeKeys().healthReviewed);
   renderFirstSteps();
 }
 
@@ -791,7 +824,8 @@ async function copySecret(value) {
 }
 
 function clearLastExport() {
-  for (const key of [LAST_EXPORT_KEY, LOCK_REVIEWED_KEY, HEALTH_REVIEWED_KEY, DISMISSED_KEY]) {
+  const keys = activeKeys();
+  for (const key of [keys.lastExport, keys.lockReviewed, keys.healthReviewed, keys.dismissed]) {
     try { localStorage.removeItem(key); }
     catch { /* Reminder metadata is best effort. */ }
   }
@@ -815,11 +849,11 @@ const STEP_ACTIONS = {
 
 function renderFirstSteps() {
   const section = $("#firstSteps");
-  const hidden = !state.key || state.demo || readFlag(DISMISSED_KEY);
+  const hidden = !state.key || state.demo || readFlag(activeKeys().dismissed);
   const result = firstSteps({
     entryCount: state.vault?.entries?.length || 0,
-    lockReviewed: readFlag(LOCK_REVIEWED_KEY),
-    healthReviewed: readFlag(HEALTH_REVIEWED_KEY),
+    lockReviewed: readFlag(activeKeys().lockReviewed),
+    healthReviewed: readFlag(activeKeys().healthReviewed),
   });
   section.hidden = hidden || result.complete;
   if (section.hidden) return;
@@ -860,7 +894,7 @@ function updateExportReminder() {
   if (!state.key || state.demo || !$("#rekeyRecovery").hidden) return;
   let recent = false;
   try {
-    const raw = localStorage.getItem(LAST_EXPORT_KEY);
+    const raw = localStorage.getItem(activeKeys().lastExport);
     const timestamp = Date.parse(raw);
     const age = Date.now() - timestamp;
     recent = age >= 0 && age < EXPORT_REMINDER_MS && new Date(timestamp).toISOString() === raw;
@@ -872,10 +906,10 @@ function exportVault() {
   if (state.demo) { showToast("La demo no contiene una bóveda para exportar."); return; }
   if (!state.key || busy) return;
   try {
-    const stored = validateEnvelope(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    const stored = validateEnvelope(JSON.parse(localStorage.getItem(store.storageKey)));
     downloadEnvelope(stored);
   } catch { showToast("No se pudo solicitar la descarga de la copia cifrada."); return; }
-  try { localStorage.setItem(LAST_EXPORT_KEY, new Date().toISOString()); }
+  try { localStorage.setItem(activeKeys().lastExport, new Date().toISOString()); }
   catch { /* The requested download can still complete. */ }
   updateExportReminder();
 }
@@ -1042,7 +1076,8 @@ async function confirmImport(event) {
       clearLastExport();
     });
     if (generation !== session) return;
-    cacheProfile(localStorage, opened.vault.profile);
+    if (state.profileId === MAIN_ID) cacheProfile(localStorage, opened.vault.profile);
+    syncProfileName(opened.vault.profile);
     lockVault("Copia verificada y restaurada. Abre tu bóveda.");
   } catch {
     $("#importError").textContent = "No se pudo verificar o guardar la copia. Revisa su clave y el espacio disponible. La bóveda actual no fue reemplazada.";
@@ -1053,7 +1088,16 @@ function renderProfile() {
   const profile = state.vault.profile;
   $("#vaultGreeting").textContent = state.demo ? "Demo · datos ficticios" : profile ? `Hola, ${profile.username}` : "Tu espacio privado";
   $("#profileButton").disabled = state.demo;
-  if (!state.demo && !cacheProfile(localStorage, profile)) showToast("La bóveda está abierta, pero no pudimos recordar tu nombre en este equipo.");
+  if (state.demo) return;
+  if (state.profileId === MAIN_ID && !cacheProfile(localStorage, profile)) showToast("La bóveda está abierta, pero no pudimos recordar tu nombre en este equipo.");
+  syncProfileName(profile);
+}
+
+// Keeps the index name equal to the name stored in the authenticated vault.
+function syncProfileName(profile) {
+  if (!profile) return;
+  try { renameProfile(localStorage, state.profileId, profile.username); }
+  catch { /* A duplicate or missing index entry never blocks the vault. */ }
 }
 
 function showProfileDialog() {
@@ -1167,7 +1211,7 @@ function bindEvents() {
   $("#cancelCsv").addEventListener("click", () => { $("#csvDialog").close(); clearCsv(); });
   $("#previousBackupButton").addEventListener("click", () => {
     try {
-      const raw = localStorage.getItem(`${STORAGE_KEY}.previous`);
+      const raw = localStorage.getItem(store.backupKey);
       if (!raw) { showToast("Todavía no existe una copia anterior."); return; }
       downloadEnvelope(validateEnvelope(JSON.parse(raw)), "anterior");
     } catch { showToast("No se puede leer la copia anterior."); }
@@ -1180,9 +1224,9 @@ function bindEvents() {
   elements.entryDialog.addEventListener("close", () => elements.entryForm.reset());
   elements.generatorDialog.addEventListener("close", () => { elements.generatedPassword.textContent = ""; });
   window.addEventListener("storage", (event) => {
-    if (event.key === STORAGE_KEY || event.key === null) lockVault("La bóveda cambió en otra ventana. Vuelve a abrirla.");
-    else if (event.key === PROFILE_KEY && !state.key && !state.demo) configureAuth();
-    else if (event.key === LAST_EXPORT_KEY) updateExportReminder();
+    if (event.key === store.storageKey || event.key === null) lockVault("La bóveda cambió en otra ventana. Vuelve a abrirla.");
+    else if ((event.key === PROFILE_KEY || event.key === PROFILES_KEY) && !state.key && !state.demo) configureAuth();
+    else if (event.key === activeKeys().lastExport) updateExportReminder();
   });
   elements.authForm.addEventListener("submit", handleAuth);
   elements.masterPassword.addEventListener("input", () => { clearSuggestion(); updateAuthPolicy(); });
@@ -1225,7 +1269,7 @@ function bindEvents() {
     const open = $("#sidebarFooter").classList.toggle("open");
     $("#menuToggle").setAttribute("aria-expanded", String(open));
   });
-  $("#dismissFirstSteps").addEventListener("click", () => { setFlag(DISMISSED_KEY); renderFirstSteps(); });
+  $("#dismissFirstSteps").addEventListener("click", () => { setFlag(activeKeys().dismissed); renderFirstSteps(); });
   $("#importButton").addEventListener("click", () => { importIntent = "restore"; elements.importFile.accept = ".json,application/json"; elements.importFile.click(); });
   elements.importFile.addEventListener("change", () => importVault(elements.importFile.files[0]));
   for (const name of ["pointerdown", "keydown"]) document.addEventListener(name, resetInactivityTimer, { passive: true });
@@ -1305,7 +1349,12 @@ function setupUpdater() {
 }
 
 bindEvents();
-configureAuth();
+{
+  let initial = MAIN_ID;
+  try { const { profiles, lastId } = loadProfiles(localStorage); initial = lastId ?? profiles[0]?.id ?? MAIN_ID; }
+  catch { /* Without a usable index the legacy main vault is opened. */ }
+  selectProfile(initial);
+}
 // The hosted demo is a separate build: no real vault entry or import is offered.
 if (document.documentElement.dataset.mode === "demo") {
   elements.authForm.hidden = true;

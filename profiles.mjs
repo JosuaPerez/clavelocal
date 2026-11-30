@@ -60,18 +60,25 @@ function persist(storage, index) {
 
 export function loadProfiles(storage) {
   let index = null;
+  let raw = null;
   try {
-    const raw = storage.getItem(PROFILES_KEY);
+    raw = storage.getItem(PROFILES_KEY);
     if (raw !== null) index = validateIndex(JSON.parse(raw));
   } catch { index = null; }
-  if (!index) index = rebuildIndex(storage);
+  // An empty but valid index next to existing vaults would orphan them: rebuild too.
+  if (!index || index.profiles.length === 0) {
+    const rebuilt = rebuildIndex(storage);
+    if (!index || rebuilt.profiles.length > 0) index = rebuilt;
+  }
+  // A fresh install with nothing to index leaves the storage untouched.
+  if (raw === null && index.profiles.length === 0) return index;
   try { persist(storage, index); } catch { /* A failed cache write never blocks the app. */ }
   return index;
 }
 
 function checkName(profiles, name, ownId) {
   const clean = normalizeUsername(name);
-  if (profiles.some((p) => p.id !== ownId && p.name.toLocaleLowerCase() === clean.toLocaleLowerCase())) throw new Error("Ya existe un usuario con ese nombre.");
+  if (profiles.some((p) => p.id !== ownId && p.name.toLowerCase() === clean.toLowerCase())) throw new Error("Ya existe un usuario con ese nombre.");
   return clean;
 }
 

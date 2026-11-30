@@ -147,3 +147,25 @@ test("setLastProfile guarda el último perfil", () => {
   assert.equal(loadProfiles(storage).lastId, "main");
   assert.throws(() => setLastProfile(storage, "../x"));
 });
+
+test("loadProfiles reconstruye cuando el índice es válido pero queda vacío y existen bóvedas", () => {
+  const empty = JSON.stringify({ version: 1, last: null, profiles: [] });
+  const storage = memoryStorage({ [PROFILES_KEY]: empty, "clavelocal.vault.v1": "{}", [`clavelocal.vault.v1.${ID}`]: "{}" });
+  const index = loadProfiles(storage);
+  assert.deepEqual(index.profiles.map((p) => p.id), [MAIN_ID, ID]);
+  assert.equal(JSON.parse(storage.values.get(PROFILES_KEY)).profiles.length, 2);
+  const none = memoryStorage({ [PROFILES_KEY]: empty });
+  assert.deepEqual(loadProfiles(none).profiles, []);
+});
+
+test("el nombre duplicado se compara sin distinguir mayúsculas con toLowerCase", () => {
+  const storage = memoryStorage();
+  addProfile(storage, "Ana");
+  assert.throws(() => addProfile(storage, "ANA"), /Ya existe/);
+});
+
+test("loadProfiles no escribe nada en una instalación sin bóvedas", () => {
+  const storage = memoryStorage();
+  assert.deepEqual(loadProfiles(storage), { profiles: [], lastId: null });
+  assert.equal(storage.values.size, 0);
+});
