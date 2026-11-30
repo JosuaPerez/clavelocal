@@ -294,3 +294,79 @@ test("con 10 usuarios el motivo se ve como texto", async ({ page }) => {
   await page.reload();
   await expect(page.locator("#profileLimitNote")).toHaveText("Puedes tener hasta 10 usuarios.");
 });
+
+async function twoProfiles(page) {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await page.locator("#addProfileButton").click();
+  await page.locator("#authUsername").fill("Ana");
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#confirmPassword").fill(passwordB);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#vaultGreeting")).toHaveText("Hola, Ana");
+  await addEntry(page, "Correo B");
+  await page.locator("#lockButton").click();
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Josua" }).click();
+  await page.locator("#masterPassword").fill(passwordA);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Correo A");
+}
+
+test("cambiar de usuario bloquea, limpia la sesión y muestra el selector", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#searchInput").fill("Correo");
+  await page.locator("#newEntryButton").click();
+  await page.locator("#entrySite").fill("Pendiente sin guardar");
+  await page.locator("#entryDialog").evaluate((dialog) => dialog.close());
+  await expect(page.locator("#switchUserButton")).toBeEnabled();
+  await page.locator("#sidebarFooter").evaluate((el) => el.classList.add("open"));
+  await page.locator("#switchUserButton").click();
+  await expect(page.locator("#welcomeView")).toBeVisible();
+  await expect(page.locator("#vaultView")).toBeHidden();
+  await expect(page.locator("#profilePicker")).toBeVisible();
+  await expect(page.locator("#entryList .entry-card, #entryList > *")).toHaveCount(0);
+  await expect(page.locator("#masterPassword")).toHaveValue("");
+  await expect(page.locator("#searchInput")).toHaveValue("");
+  await expect(page.locator("#entrySite")).toHaveValue("");
+  expect(await page.locator("dialog[open]").count()).toBe(0);
+  expect(await page.evaluate(() => document.body.innerText.includes("Correo A"))).toBe(false);
+});
+
+test("cambiar de usuario con un guardado en curso no mezcla ni toca la bóveda del otro", async ({ page }) => {
+  await twoProfiles(page);
+  const anaBefore = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("clavelocal.vault") && k !== "clavelocal.vault.v1").map((k) => [k, localStorage.getItem(k)])));
+  expect(Object.keys(anaBefore).length).toBeGreaterThan(0);
+  await page.locator("#newEntryButton").click();
+  await page.locator("#entrySite").fill("Carrera");
+  await page.locator("#entryPassword").fill("secreto-ficticio");
+  await page.evaluate(() => {
+    document.querySelector("#saveEntryButton").click();
+    document.querySelector("#switchUserButton").click();
+  });
+  await expect(page.locator("#welcomeView")).toBeVisible();
+  await page.waitForTimeout(500);
+  const anaAfter = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("clavelocal.vault") && k !== "clavelocal.vault.v1").map((k) => [k, localStorage.getItem(k)])));
+  expect(anaAfter).toEqual(anaBefore);
+  await expect(page.locator("#vaultView")).toBeHidden();
+  await expect(page.locator("#masterPassword")).toHaveValue("");
+  await page.locator("#masterPassword").fill(passwordA);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Correo A");
+  await expect(page.locator("#entryList")).not.toContainText("Correo B");
+  const count = await page.locator("#entryList", { hasText: "Carrera" }).count();
+  expect([0, 1]).toContain(count);
+  await page.locator("#switchUserButton").click();
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Ana" }).click();
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Correo B");
+  await expect(page.locator("#entryList")).not.toContainText("Correo A");
+  await expect(page.locator("#entryList")).not.toContainText("Carrera");
+});
+
+test("en la demostración el botón de cambiar de usuario está deshabilitado", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#demoButton").click();
+  await expect(page.locator("#vaultView")).toBeVisible();
+  await expect(page.locator("#switchUserButton")).toBeDisabled();
+});

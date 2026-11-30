@@ -359,6 +359,7 @@ function unlockUi() {
   $("#settingsButton").disabled = state.demo;
   $("#changeKeyButton").disabled = state.demo;
   $("#healthButton").disabled = state.demo;
+  $("#switchUserButton").disabled = state.demo;
   updateExportReminder();
   lockPolicy.start(state.vault.settings || DEFAULT_SETTINGS, document.hidden);
 }
@@ -1350,6 +1351,7 @@ function bindEvents() {
   $("#suggestionAck").addEventListener("change", updateAuthPolicy);
   $("#authUsername").addEventListener("input", updateAuthPolicy);
   elements.lockButton.addEventListener("click", () => lockVault());
+  $("#switchUserButton").addEventListener("click", () => lockVault("Elige con quién entrar"));
   $$("[data-reveal]").forEach((button) => button.addEventListener("click", () => {
     const input = document.getElementById(button.dataset.reveal);
     input.type = input.type === "password" ? "text" : "password";
