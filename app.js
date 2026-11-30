@@ -13,7 +13,7 @@ import { generatePassphrase, passphraseEntropyBits } from "./passphrase.mjs";
 import { passphraseWords } from "./wordlist-es.mjs";
 import { APP_VERSION } from "./version.mjs";
 import { firstSteps } from "./firststeps.mjs";
-import { PROFILES_KEY, MAIN_ID, profileKeys, loadProfiles, addProfile, renameProfile, setLastProfile } from "./profiles.mjs";
+import { PROFILES_KEY, MAIN_ID, MAX_PROFILES, profileKeys, loadProfiles, addProfile, renameProfile, removeProfile, setLastProfile } from "./profiles.mjs";
 const PAGE_SIZE = 10;
 const EXPORT_REMINDER_MS = 30 * 24 * 60 * 60 * 1000;
 // The active profile decides which vault and which per-profile flags the app touches.
@@ -31,6 +31,7 @@ let rekeyPrevious = null;
 
 const state = {
   profileId: MAIN_ID,
+  adding: false,
   key: null,
   vault: { version: 1, entries: [] },
   filter: "all",
@@ -71,6 +72,7 @@ function selectProfile(id) {
   if (state.key || state.demo) lockVault();
   store = new VaultStore(localStorage, keys.vault);
   state.profileId = id;
+  state.adding = false;
   try { if (loadProfiles(localStorage).profiles.some((p) => p.id === id)) setLastProfile(localStorage, id); }
   catch { /* Remembering the last profile is best effort. */ }
   configureAuth();
@@ -119,9 +121,67 @@ async function persistVault(next) {
   } finally { busy = false; }
 }
 
+function initials(name) {
+  return Array.from(name).slice(0, 2).join("").toLocaleUpperCase("es");
+}
+
+// One native button per user; the list stays hidden until there is a choice to make.
+function renderProfilePicker() {
+  const picker = $("#profilePicker");
+  let profiles = [];
+  try { profiles = loadProfiles(localStorage).profiles; } catch { /* Without an index there is nothing to choose. */ }
+  picker.replaceChildren(...profiles.map((profile) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "profile-choice";
+    button.dataset.profileId = profile.id;
+    button.setAttribute("aria-pressed", String(profile.id === state.profileId));
+    const avatar = document.createElement("span");
+    avatar.className = "profile-choice-initials";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = initials(profile.name);
+    const label = document.createElement("span");
+    label.className = "profile-choice-name";
+    label.textContent = profile.name;
+    button.append(avatar, label);
+    return button;
+  }));
+  picker.hidden = state.adding || profiles.length < 2;
+  const atLimit = profiles.length >= MAX_PROFILES;
+  $("#addProfileButton").disabled = atLimit;
+  $("#addProfileButton").title = atLimit ? "Puedes tener hasta 10 usuarios." : "";
+  $("#cancelAddProfile").hidden = !state.adding;
+}
+
+function chooseProfile(id) {
+  if (id === state.profileId || !selectProfile(id)) return;
+  resetAuthForm();
+  elements.authError.textContent = "";
+  elements.masterPassword.focus();
+}
+
+function startAddProfile() {
+  if (busy || state.adding) return;
+  state.adding = true;
+  resetAuthForm();
+  elements.authError.textContent = "";
+  configureAuth();
+  $("#authUsername").focus();
+}
+
+function cancelAddProfile() {
+  if (busy || !state.adding) return;
+  state.adding = false;
+  resetAuthForm();
+  elements.authError.textContent = "";
+  configureAuth();
+  elements.masterPassword.focus();
+}
+
 function configureAuth() {
   let exists;
-  try { exists = Boolean(getStoredVault()); }
+  renderProfilePicker();
+  try { exists = state.adding ? false : Boolean(getStoredVault()); }
   catch {
     authReadable = false;
     $("#masterPolicy").hidden = true;
@@ -130,6 +190,7 @@ function configureAuth() {
     return;
   }
   authReadable = true;
+  $("#addProfileButton").hidden = state.adding || state.demo || !exists || document.documentElement.dataset.mode === "demo";
   const name = exists ? activeProfileName() : null;
   const profile = name ? { username: name } : null;
   $("#authUsernameGroup").hidden = exists;
@@ -140,11 +201,11 @@ function configureAuth() {
   elements.confirmGroup.classList.toggle("hidden", exists);
   elements.confirmPassword.required = !exists;
   elements.masterPassword.autocomplete = exists ? "current-password" : "new-password";
-  elements.authKicker.textContent = exists ? "Bienvenido de nuevo" : "Primer acceso";
-  elements.authTitle.textContent = exists ? (profile ? `Hola, ${profile.username}` : "Abre tu bóveda") : "Crea tu perfil";
+  elements.authKicker.textContent = exists ? "Bienvenido de nuevo" : (state.adding ? "Nuevo usuario" : "Primer acceso");
+  elements.authTitle.textContent = exists ? (profile ? `Hola, ${profile.username}` : "Abre tu bóveda") : (state.adding ? "Añade un usuario" : "Crea tu perfil");
   elements.authDescription.textContent = exists
     ? "Introduce tu clave maestra para descifrar tus contraseñas."
-    : "Elige tu usuario y una clave maestra para crear tu bóveda local.";
+    : (state.adding ? "Cada usuario tiene su propia clave maestra y su propia bóveda." : "Elige tu usuario y una clave maestra para crear tu bóveda local.");
   elements.authSubmit.firstChild.textContent = exists ? "Entrar a mi bóveda " : "Crear perfil y bóveda ";
   updateAuthPolicy();
 }
@@ -216,6 +277,15 @@ async function handleAuth(event) {
     if (password !== elements.confirmPassword.value) { elements.authError.textContent = "Las claves no coinciden."; return; }
     if (!$("#suggestionAckLabel").hidden && !$("#suggestionAck").checked) { elements.authError.textContent = "Confirma que anotaste la frase antes de continuar."; return; }
   }
+  // A new user exists in the index before encrypting, so its id and storage key are known.
+  const previous = { store, profileId: state.profileId };
+  let added = null;
+  if (state.adding) {
+    try { added = addProfile(localStorage, username); }
+    catch (error) { elements.authError.textContent = error.message; renderProfilePicker(); return; }
+    store = new VaultStore(localStorage, profileKeys(added.id).vault);
+    state.profileId = added.id;
+  }
   busy = true;
   const generation = ++session;
   elements.authSubmit.disabled = true;
@@ -235,14 +305,22 @@ async function handleAuth(event) {
       state.vault = opened.vault;
       $("#vaultNotice").textContent = opened.warning;
       $("#vaultNotice").hidden = !opened.warning;
-    });
+    }, store);
     if (generation !== session || !state.key) return;
+    state.adding = false;
     resetAuthForm();
     unlockUi();
   } catch (error) {
     state.key = null;
     state.salt = null;
     state.iterations = null;
+    if (added) {
+      // Never leave an empty user behind; the other users are not touched.
+      try { removeProfile(localStorage, added.id); } catch { /* The index is rebuilt from the vaults on the next load. */ }
+      store = previous.store;
+      state.profileId = previous.profileId;
+      renderProfilePicker();
+    }
     elements.authError.textContent = error.name === "StorageWriteError" ? error.message : "No se pudo abrir o guardar la bóveda. Revisa la clave, la copia y el espacio disponible.";
   } finally {
     busy = false;
@@ -1138,6 +1216,7 @@ async function saveProfile(event) {
 
 function startDemo() {
   if (busy) return;
+  state.adding = false;
   state.demo = true;
   state.vault = { version: 1, entries: [
     { id: "demo-1", site: "Correo de ejemplo", username: "ana@example.invalid", category: "Personal", password: "Ejemplo-No-Es-Un-Secreto-123!", notes: "Datos ficticios", favorite: true, updatedAt: new Date().toISOString() },
@@ -1230,6 +1309,12 @@ function bindEvents() {
     } catch { showToast("No se puede leer la copia anterior."); }
   });
   $("#demoButton").addEventListener("click", startDemo);
+  $("#profilePicker").addEventListener("click", (event) => {
+    const button = event.target.closest("button.profile-choice");
+    if (button) chooseProfile(button.dataset.profileId);
+  });
+  $("#addProfileButton").addEventListener("click", startAddProfile);
+  $("#cancelAddProfile").addEventListener("click", cancelAddProfile);
   $("#restoreButton").addEventListener("click", () => { $("#helpDialog").close(); importIntent = "restore"; elements.importFile.accept = ".json,application/json"; elements.importFile.click(); });
   $("#importForm").addEventListener("submit", confirmImport);
   $("#cancelImport").addEventListener("click", () => { pendingImport = null; $("#importForm").reset(); $("#importDialog").close(); });

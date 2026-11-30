@@ -44,6 +44,7 @@
         </div>
 
         <div class="auth-card glass-panel">
+          <div class="profile-picker" id="profilePicker" role="group" aria-label="Elige un usuario" hidden></div>
           <div class="profile-avatar" id="profileAvatar" aria-hidden="true" hidden></div>
           <div class="auth-icon" id="authLockIcon"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.4c0 4.7 3.2 8.2 7.5 9.6 4.3-1.4 7.5-4.9 7.5-9.6V6L12 3Zm0 5v8m-3-4h6"/></svg></div>
           <p class="card-kicker" id="authKicker">Primer acceso</p>
@@ -79,6 +80,10 @@
             <p id="authError" class="form-error" role="alert"></p>
             <button class="primary-button full" id="authSubmit" type="submit">Crear bóveda <span>→</span></button>
           </form>
+          <div class="profile-actions">
+            <button class="text-button" id="addProfileButton" type="button" hidden>Añadir usuario</button>
+            <button class="text-button" id="cancelAddProfile" type="button" hidden>Cancelar</button>
+          </div>
           <button class="demo-link" id="demoButton" type="button">Probar con datos ficticios</button>
           <p class="microcopy"><svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12v10H6V10Z"/></svg> No podemos recuperar tu clave maestra. Guárdala bien.</p>
         </div>

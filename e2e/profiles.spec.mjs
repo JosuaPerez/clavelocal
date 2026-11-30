@@ -50,3 +50,137 @@ test("renderProfile no reescribe el índice cuando el nombre ya coincide", async
   await expect(page.locator("#profileDialog")).not.toBeVisible();
   expect(await page.evaluate(() => window.__indexWrites)).toBe(0);
 });
+
+const passwordA = "mesa-cobre-nube-tiza-471";
+const passwordB = "faro-limon-trigo-pizarra-902";
+
+async function createFirst(page, name, pass, site) {
+  await page.goto("/");
+  await page.locator("#authUsername").fill(name);
+  await page.locator("#masterPassword").fill(pass);
+  await page.locator("#confirmPassword").fill(pass);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#vaultGreeting")).toHaveText(`Hola, ${name}`);
+  await addEntry(page, site);
+}
+async function addEntry(page, site) {
+  await page.locator("#newEntryButton").click();
+  await page.locator("#entrySite").fill(site);
+  await page.locator("#entryPassword").fill("secreto-ficticio");
+  await page.locator("#saveEntryButton").click();
+  await expect(page.locator("#entryDialog")).not.toBeVisible();
+}
+
+test("crear un segundo usuario, volver a la pantalla y elegir cada uno muestra sus propios datos", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await expect(page.locator("#profilePicker")).toBeHidden();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  await expect(page.locator("#cancelAddProfile")).toBeHidden();
+  await page.locator("#addProfileButton").click();
+  await expect(page.locator("#authUsernameGroup")).toBeVisible();
+  await expect(page.locator("#confirmGroup")).toBeVisible();
+  await expect(page.locator("#cancelAddProfile")).toBeVisible();
+  await page.locator("#authUsername").fill("Ana");
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#confirmPassword").fill(passwordB);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#vaultGreeting")).toHaveText("Hola, Ana");
+  await addEntry(page, "Correo B");
+  await page.locator("#lockButton").click();
+
+  await expect(page.locator("#profilePicker")).toBeVisible();
+  const choices = page.locator("#profilePicker button.profile-choice");
+  await expect(choices).toHaveCount(2);
+  await expect(choices.filter({ hasText: "Ana" })).toHaveAttribute("aria-pressed", "true");
+  await expect(choices.filter({ hasText: "Josua" })).toHaveAttribute("aria-pressed", "false");
+
+  await choices.filter({ hasText: "Josua" }).click();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  await page.locator("#masterPassword").fill(passwordA);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Correo A");
+  await expect(page.locator("#entryList")).not.toContainText("Correo B");
+  await page.locator("#lockButton").click();
+
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Ana" }).click();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Ana");
+  await page.locator("#masterPassword").fill(passwordA);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#authError")).not.toBeEmpty();
+  await expect(page.locator("#vaultView")).toBeHidden();
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Correo B");
+  await expect(page.locator("#entryList")).not.toContainText("Correo A");
+});
+
+test("con un solo usuario el selector está oculto y el saludo es el de siempre", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await expect(page.locator("#profilePicker")).toBeHidden();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  await expect(page.locator("#authUsernameGroup")).toBeHidden();
+});
+
+test("añadir un usuario con un nombre repetido muestra el error y no crea nada", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await page.locator("#addProfileButton").click();
+  await page.locator("#authUsername").fill("josua");
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#confirmPassword").fill(passwordB);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#authError")).toHaveText("Ya existe un usuario con ese nombre.");
+  const index = await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profiles.v1")));
+  expect(index.profiles).toEqual([{ id: "main", name: "Josua" }]);
+});
+
+test("cancelar el alta vuelve al usuario anterior", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await page.locator("#addProfileButton").click();
+  await page.locator("#cancelAddProfile").click();
+  await expect(page.locator("#authUsernameGroup")).toBeHidden();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  await expect(page.locator("#cancelAddProfile")).toBeHidden();
+});
+
+test("si falla el guardado del nuevo usuario no queda un perfil vacío ni se tocan los demás", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  const before = await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1"));
+  await page.locator("#addProfileButton").click();
+  await page.locator("#authUsername").fill("Ana");
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#confirmPassword").fill(passwordB);
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (/^clavelocal\.vault\.v1\.[0-9a-f]{8}/.test(key)) throw new DOMException("lleno", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+  });
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#authError")).not.toBeEmpty();
+  const index = await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profiles.v1")));
+  expect(index.profiles).toEqual([{ id: "main", name: "Josua" }]);
+  expect(await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1"))).toBe(before);
+  await expect(page.locator("#vaultView")).toBeHidden();
+});
+
+test("con 10 usuarios no se puede añadir otro", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.evaluate(() => {
+    const index = JSON.parse(localStorage.getItem("clavelocal.profiles.v1"));
+    for (let i = 1; i < 10; i++) {
+      const id = i.toString(16).padStart(8, "0");
+      index.profiles.push({ id, name: `Usuario ${i}` });
+      localStorage.setItem(`clavelocal.vault.v1.${id}`, "{}");
+    }
+    localStorage.setItem("clavelocal.profiles.v1", JSON.stringify(index));
+  });
+  await page.reload();
+  await expect(page.locator("#profilePicker button.profile-choice")).toHaveCount(10);
+  await expect(page.locator("#addProfileButton")).toBeDisabled();
+});
