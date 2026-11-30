@@ -179,6 +179,11 @@ function cancelAddProfile() {
   elements.masterPassword.focus();
 }
 
+// Deleting is offered for the selected user whether or not its vault can be read.
+function showDeleteButton(visible) {
+  $("#deleteProfileButton").hidden = !visible || state.adding || state.demo || document.documentElement.dataset.mode === "demo";
+}
+
 function configureAuth() {
   let exists;
   renderProfilePicker();
@@ -192,6 +197,7 @@ function configureAuth() {
     elements.confirmGroup.classList.add("hidden");
     elements.confirmPassword.required = false;
     $("#addProfileButton").hidden = true;
+    showDeleteButton(true);
     $("#profileAvatar").hidden = !unreadableName;
     $("#profileAvatar").textContent = unreadableName ? initials(unreadableName) : "";
     $("#authLockIcon").hidden = Boolean(unreadableName);
@@ -204,6 +210,7 @@ function configureAuth() {
     return;
   }
   authReadable = true;
+  showDeleteButton(exists);
   $("#addProfileButton").hidden = state.adding || state.demo || !exists || document.documentElement.dataset.mode === "demo";
   const name = exists ? activeProfileName() : null;
   const profile = name ? { username: name } : null;
@@ -1220,11 +1227,66 @@ function showProfileDialog() {
   $("#profileUsername").focus();
 }
 
+function deleteProfileName() {
+  try { const found = loadProfiles(localStorage).profiles.find((p) => p.id === state.profileId); if (found) return found.name; } catch { /* Falls back to the cached name. */ }
+  return activeProfileName() ?? "";
+}
+
+function showDeleteProfileDialog() {
+  if (busy || state.demo || state.adding) return;
+  const name = deleteProfileName();
+  const open = Boolean(state.key);
+  $("#profileDialog").close();
+  $("#deleteProfileDialog").dataset.expectedName = name;
+  $("#deleteProfileTitle").textContent = name ? `Eliminar a ${name}` : "Eliminar este usuario";
+  $("#deleteProfileMessage").textContent = `Se borrarán de este equipo la bóveda cifrada, la copia anterior y los ajustes de este usuario. No se puede deshacer y no podemos recuperar tu clave maestra.${open ? " Antes de continuar, exporta una copia cifrada si quieres conservar tus contraseñas." : ""} Los demás usuarios no se tocan.`;
+  $("#deleteProfileConfirmName").value = "";
+  $("#deleteProfileError").textContent = "";
+  $("#deleteProfileConfirm").disabled = true;
+  $("#deleteProfileDialog").showModal();
+  $("#deleteProfileConfirmName").focus();
+}
+
+function updateDeleteConfirm() {
+  const expected = $("#deleteProfileDialog").dataset.expectedName ?? "";
+  $("#deleteProfileConfirm").disabled = busy || !expected || $("#deleteProfileConfirmName").value !== expected;
+}
+
+async function confirmDeleteProfile(event) {
+  event.preventDefault();
+  const dialog = $("#deleteProfileDialog");
+  const expected = dialog.dataset.expectedName ?? "";
+  if (busy || !expected || $("#deleteProfileConfirmName").value !== expected) return;
+  const id = state.profileId;
+  const keys = profileKeys(id);
+  // Lock first: it bumps the session so no in-flight save can recreate the vault.
+  if (state.key || state.demo) lockVault();
+  busy = true;
+  try {
+    await withStorageLock(() => removeProfile(localStorage, id), { storageKey: keys.vault });
+  } catch (error) {
+    busy = false;
+    $("#deleteProfileError").textContent = error?.message || "No se pudo eliminar el usuario.";
+    updateDeleteConfirm();
+    return;
+  }
+  busy = false;
+  dialog.close();
+  let next = MAIN_ID;
+  try { next = loadProfiles(localStorage).profiles[0]?.id ?? MAIN_ID; } catch { /* Falls back to first access. */ }
+  resetAuthForm();
+  elements.authError.textContent = "";
+  selectProfile(next);
+  showToast("Usuario eliminado.");
+}
+
 async function saveProfile(event) {
   event.preventDefault();
   if (!state.key || state.demo || busy) return;
   try {
     const profile = { version: 1, username: normalizeUsername($("#profileUsername").value) };
+    const clash = loadProfiles(localStorage).profiles.some((p) => p.id !== state.profileId && p.name.toLowerCase() === profile.username.toLowerCase());
+    if (clash) throw new Error("Ya existe un usuario con ese nombre.");
     await persistVault({ ...state.vault, profile });
     renderProfile();
     $("#profileDialog").close();
@@ -1312,6 +1374,12 @@ function bindEvents() {
   $("#profileForm").addEventListener("submit", saveProfile);
   $("#cancelProfile").addEventListener("click", () => $("#profileDialog").close());
   $("#profileDialog").addEventListener("close", () => $("#profileForm").reset());
+  $("#profileDeleteButton").addEventListener("click", showDeleteProfileDialog);
+  $("#deleteProfileButton").addEventListener("click", showDeleteProfileDialog);
+  $("#deleteProfileConfirmName").addEventListener("input", updateDeleteConfirm);
+  $("#deleteProfileForm").addEventListener("submit", confirmDeleteProfile);
+  $("#deleteProfileCancel").addEventListener("click", () => $("#deleteProfileDialog").close());
+  $("#deleteProfileDialog").addEventListener("close", () => { $("#deleteProfileConfirmName").value = ""; $("#deleteProfileError").textContent = ""; $("#deleteProfileConfirm").disabled = true; delete $("#deleteProfileDialog").dataset.expectedName; });
   setupUpdater();
   $("#csvImportButton").addEventListener("click", () => { importIntent = "other"; elements.importFile.accept = ".csv,.json,text/csv,application/json"; elements.importFile.click(); });
   $("#csvForm").addEventListener("submit", confirmCsv);

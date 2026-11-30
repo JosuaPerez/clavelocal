@@ -391,3 +391,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .app-dialog .microcopy { justify-content: flex-start; text-align: left; }
 #appVersionLine { text-align: left; justify-content: flex-start; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .danger-button { color: #fff; } }
+
+.danger-text { color: var(--danger); }
+.profile-actions { flex-wrap: wrap; }
+#profileDialog .danger-text { margin: 0 0 12px; padding: 0; }
+.confirm-dialog label { display: block; margin: 0 0 6px; font-weight: 600; }
+.confirm-dialog input[type="text"] { width: 100%; box-sizing: border-box; }
+.confirm-dialog .form-error { min-height: 1.2em; margin: 8px 0 12px; }

@@ -83,6 +83,7 @@
           <div class="profile-actions">
             <button class="text-button" id="addProfileButton" type="button" hidden>Añadir usuario</button>
             <button class="text-button" id="cancelAddProfile" type="button" hidden>Cancelar</button>
+            <button class="text-button danger-text" id="deleteProfileButton" type="button" hidden>Eliminar este usuario</button>
           </div>
           <p class="microcopy" id="profileLimitNote" role="status" hidden>Puedes tener hasta 10 usuarios.</p>
           <button class="demo-link" id="demoButton" type="button">Probar con datos ficticios</button>
@@ -203,6 +204,20 @@
       </form>
     </dialog>
 
+    <dialog id="deleteProfileDialog" class="app-dialog confirm-dialog" aria-labelledby="deleteProfileTitle" aria-describedby="deleteProfileMessage">
+      <form id="deleteProfileForm" method="dialog" novalidate>
+        <h2 id="deleteProfileTitle">Eliminar este usuario</h2>
+        <p id="deleteProfileMessage"></p>
+        <label for="deleteProfileConfirmName">Escribe el nombre del usuario para confirmar</label>
+        <input id="deleteProfileConfirmName" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="form-error" id="deleteProfileError" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="deleteProfileCancel" class="secondary-button" type="button">Cancelar</button>
+          <button id="deleteProfileConfirm" class="primary-button danger-button" type="submit" disabled>Eliminar usuario</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="healthDialog" class="app-dialog health-dialog" aria-labelledby="healthTitle">
       <div class="health-content">
         <header class="health-head">
@@ -276,6 +291,7 @@
         <p class="microcopy">Este nombre aparecerá en la bienvenida, incluso con la bóveda bloqueada. No es una cuenta en servidores ni una segunda contraseña.</p>
         <p class="form-error" id="profileError" role="alert"></p>
         <div class="future-access"><strong>Windows Hello / passkeys</strong><span>Próximamente</span><p>Por ahora, el desbloqueo siempre requiere tu clave maestra.</p></div>
+        <button class="text-button danger-text" id="profileDeleteButton" type="button">Eliminar este usuario</button>
         <div class="dialog-actions"><button id="cancelProfile" class="secondary-button" type="button">Ahora no</button><button id="saveProfile" class="primary-button" type="submit">Guardar perfil</button></div>
       </form>
     </dialog>

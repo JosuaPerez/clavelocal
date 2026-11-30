@@ -370,3 +370,102 @@ test("en la demostración el botón de cambiar de usuario está deshabilitado", 
   await expect(page.locator("#vaultView")).toBeVisible();
   await expect(page.locator("#switchUserButton")).toBeDisabled();
 });
+
+const snapshot = (page, predicate) => page.evaluate((src) => {
+  const keep = new Function("k", `return ${src}`);
+  return Object.fromEntries(Object.keys(localStorage).filter((k) => keep(k)).map((k) => [k, localStorage.getItem(k)]));
+}, predicate);
+
+test("renombrar desde Mi perfil actualiza el selector", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#sidebarFooter").evaluate((el) => el.classList.add("open"));
+  await page.locator("#profileButton").click();
+  await page.locator("#profileUsername").fill("José Luis");
+  await page.locator("#saveProfile").click();
+  await expect(page.locator("#vaultGreeting")).toHaveText("Hola, José Luis");
+  await page.locator("#lockButton").click();
+  await expect(page.locator("#profilePicker button.profile-choice", { hasText: "José Luis" })).toBeVisible();
+  const index = await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profiles.v1")));
+  expect(index.profiles.map((p) => p.name)).toEqual(["José Luis", "Ana"]);
+});
+
+test("renombrar a un nombre que ya usa otro usuario se rechaza", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#sidebarFooter").evaluate((el) => el.classList.add("open"));
+  await page.locator("#profileButton").click();
+  await page.locator("#profileUsername").fill("ana");
+  await page.locator("#saveProfile").click();
+  await expect(page.locator("#profileError")).toHaveText("Ya existe un usuario con ese nombre.");
+  await expect(page.locator("#vaultGreeting")).toHaveText("Hola, Josua");
+});
+
+test("eliminar un usuario sin desbloquearlo exige escribir su nombre y no toca al otro", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#lockButton").click();
+  const josuaBefore = await snapshot(page, `!/\\.[0-9a-f]{8}(\\.|$)/.test(k) && k !== "clavelocal.profiles.v1"`);
+  expect(Object.keys(josuaBefore).length).toBeGreaterThan(0);
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Ana" }).click();
+  await page.locator("#deleteProfileButton").click();
+  await expect(page.locator("#deleteProfileDialog")).toBeVisible();
+  await expect(page.locator("#deleteProfileConfirm")).toBeDisabled();
+  await page.locator("#deleteProfileConfirmName").fill("Anna");
+  await expect(page.locator("#deleteProfileConfirm")).toBeDisabled();
+  await page.locator("#deleteProfileConfirmName").fill("ana");
+  await expect(page.locator("#deleteProfileConfirm")).toBeDisabled();
+  await page.locator("#deleteProfileConfirmName").fill("Ana");
+  await expect(page.locator("#deleteProfileConfirm")).toBeEnabled();
+  await page.locator("#deleteProfileConfirm").click();
+  await expect(page.locator("#deleteProfileDialog")).not.toBeVisible();
+  await expect(page.locator("#profilePicker")).toBeHidden();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  expect(await snapshot(page, `!/\\.[0-9a-f]{8}(\\.|$)/.test(k) && k !== "clavelocal.profiles.v1"`)).toEqual(josuaBefore);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /\.[0-9a-f]{8}(\.|$)/.test(k)))).toEqual([]);
+  const index = await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profiles.v1")));
+  expect(index.profiles).toEqual([{ id: "main", name: "Josua" }]);
+  await page.locator("#masterPassword").fill(passwordA);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Correo A");
+});
+
+test("el diálogo de eliminar borra el campo al cerrarse y el mensaje avisa con la bóveda cerrada", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#lockButton").click();
+  await page.locator("#deleteProfileButton").click();
+  await expect(page.locator("#deleteProfileMessage")).not.toContainText("exporta");
+  await page.locator("#deleteProfileConfirmName").fill("Josua");
+  await page.locator("#deleteProfileCancel").click();
+  await expect(page.locator("#deleteProfileDialog")).not.toBeVisible();
+  await page.locator("#deleteProfileButton").click();
+  await expect(page.locator("#deleteProfileConfirmName")).toHaveValue("");
+  await expect(page.locator("#deleteProfileConfirm")).toBeDisabled();
+});
+
+test("eliminar el último usuario vuelve a Crea tu perfil", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await page.locator("#deleteProfileButton").click();
+  await page.locator("#deleteProfileConfirmName").fill("Josua");
+  await page.locator("#deleteProfileConfirm").click();
+  await expect(page.locator("#authTitle")).toHaveText("Crea tu perfil");
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("clavelocal.vault") || k === "clavelocal.profile.v1"))).toEqual([]);
+  const index = await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profiles.v1")));
+  expect(index.profiles).toEqual([]);
+});
+
+test("eliminar el usuario abierto desde Mi perfil recomienda exportar y bloquea la bóveda", async ({ page }) => {
+  await twoProfiles(page);
+  const anaBefore = await snapshot(page, `/\\.[0-9a-f]{8}(\\.|$)/.test(k)`);
+  await page.locator("#sidebarFooter").evaluate((el) => el.classList.add("open"));
+  await page.locator("#profileButton").click();
+  await page.locator("#profileDeleteButton").click();
+  await expect(page.locator("#deleteProfileMessage")).toContainText("exporta");
+  await expect(page.locator("#profileDialog")).not.toBeVisible();
+  await page.locator("#deleteProfileConfirmName").fill("Josua");
+  await page.locator("#deleteProfileConfirm").click();
+  await expect(page.locator("#vaultView")).toBeHidden();
+  await expect(page.locator("#welcomeView")).toBeVisible();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Ana");
+  expect(await page.evaluate(() => document.body.innerText.includes("Correo A"))).toBe(false);
+  expect(await page.evaluate(() => ["clavelocal.vault.v1", "clavelocal.profile.v1"].map((k) => localStorage.getItem(k)))).toEqual([null, null]);
+  expect(await snapshot(page, `/\\.[0-9a-f]{8}(\\.|$)/.test(k)`)).toEqual(anaBefore);
+});
