@@ -4,7 +4,6 @@ import { validateSettings } from "./settings.mjs";
 export const ITERATIONS = 600000;
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 export const STORAGE_KEY = "clavelocal.vault.v1";
-const BACKUP_KEY = `${STORAGE_KEY}.previous`;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 export const randomBytes = (length) => crypto.getRandomValues(new Uint8Array(length));
@@ -68,9 +67,9 @@ export class StorageWriteError extends Error {
 
 // Compare and replace under a cross-tab Web Lock. A stale tab cannot overwrite changes.
 export class VaultStore {
-  constructor(storage) { this.storage = storage; this.expected = undefined; }
+  constructor(storage, storageKey = STORAGE_KEY) { this.storage = storage; this.storageKey = storageKey; this.backupKey = `${storageKey}.previous`; this.expected = undefined; }
   read() {
-    const raw = this.storage.getItem(STORAGE_KEY);
+    const raw = this.storage.getItem(this.storageKey);
     this.expected = raw;
     return raw === null ? null : validateEnvelope(JSON.parse(raw));
   }
@@ -79,19 +78,19 @@ export class VaultStore {
     return validateEnvelope(JSON.parse(this.expected));
   }
   matchesCurrent() {
-    return this.expected !== undefined && this.storage.getItem(STORAGE_KEY) === this.expected;
+    return this.expected !== undefined && this.storage.getItem(this.storageKey) === this.expected;
   }
   removePreviousBackup(expectedBackup) {
-    if (typeof expectedBackup !== "string" || !this.matchesCurrent() || this.storage.getItem(BACKUP_KEY) !== expectedBackup) {
+    if (typeof expectedBackup !== "string" || !this.matchesCurrent() || this.storage.getItem(this.backupKey) !== expectedBackup) {
       throw new Error("La copia anterior cambió. Se conservó la copia que está guardada ahora.");
     }
-    this.storage.removeItem(BACKUP_KEY);
+    this.storage.removeItem(this.backupKey);
   }
   commit(envelope) {
     validateEnvelope(envelope);
     if (!this.matchesCurrent()) throw new Error("La bóveda cambió en otra ventana. Bloquea y vuelve a abrir antes de guardar.");
     const raw = JSON.stringify(envelope);
-    const previousBackup = this.storage.getItem(BACKUP_KEY);
+    const previousBackup = this.storage.getItem(this.backupKey);
     const prior = this.expected;
     let rotated = false;
     // localStorage writes are individually atomic, but the pair is not a transaction.
@@ -99,16 +98,16 @@ export class VaultStore {
       let validPrevious = false;
       try { validateEnvelope(JSON.parse(this.expected)); validPrevious = true; } catch { /* Preserve an older valid backup when the primary file is malformed. */ }
       if (validPrevious) {
-        try { this.storage.setItem(BACKUP_KEY, this.expected); rotated = true; }
+        try { this.storage.setItem(this.backupKey, this.expected); rotated = true; }
         catch { throw new StorageWriteError(); }
       }
     }
-    try { this.storage.setItem(STORAGE_KEY, raw); }
+    try { this.storage.setItem(this.storageKey, raw); }
     catch {
       if (rotated) {
         try {
-          if (previousBackup === null) this.storage.removeItem(BACKUP_KEY);
-          else this.storage.setItem(BACKUP_KEY, previousBackup);
+          if (previousBackup === null) this.storage.removeItem(this.backupKey);
+          else this.storage.setItem(this.backupKey, previousBackup);
         } catch { throw new StorageWriteError(true); }
       }
       throw new StorageWriteError();
