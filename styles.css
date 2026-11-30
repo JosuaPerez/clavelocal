@@ -80,7 +80,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .profile-choice-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-actions { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
 .profile-actions .text-button:disabled { color: var(--muted); cursor: not-allowed; text-decoration: none; }
-.profile-actions .text-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 5px; }
 .profile-avatar { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 20px; background: var(--accent-soft); border: 1px solid rgba(var(--accent-rgb),.3); color: var(--accent); font-size: 1.4rem; font-weight: 700; margin-bottom: 22px; }
 #authTitle { overflow-wrap: anywhere; }
 .future-access { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 22px; }

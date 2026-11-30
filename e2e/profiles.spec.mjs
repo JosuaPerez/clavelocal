@@ -184,3 +184,113 @@ test("con 10 usuarios no se puede añadir otro", async ({ page }) => {
   await expect(page.locator("#profilePicker button.profile-choice")).toHaveCount(10);
   await expect(page.locator("#addProfileButton")).toBeDisabled();
 });
+
+test("elegir un usuario con la bóveda ilegible muestra su nombre, no el anterior, y no deja entrar", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.evaluate(() => {
+    const index = JSON.parse(localStorage.getItem("clavelocal.profiles.v1"));
+    index.profiles.push({ id: "0000000a", name: "Ana" });
+    localStorage.setItem("clavelocal.profiles.v1", JSON.stringify(index));
+    localStorage.setItem("clavelocal.vault.v1.0000000a", "{}");
+  });
+  await page.locator("#lockButton").click();
+  await expect(page.locator("#profilePicker button.profile-choice")).toHaveCount(2);
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Ana" }).click();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Ana");
+  await expect(page.locator("#profileAvatar")).toHaveText("AN");
+  await expect(page.locator("#authError")).not.toBeEmpty();
+  await expect(page.locator("#authSubmit")).toBeDisabled();
+  await expect(page.locator("#addProfileButton")).toBeHidden();
+  await expect(page.locator("#authUsernameGroup")).toBeHidden();
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Josua" }).click();
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  await expect(page.locator("#authError")).toBeEmpty();
+});
+
+test("cambiar de usuario o cancelar el alta borra los campos y el error", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await page.locator("#addProfileButton").click();
+  await page.locator("#authUsername").fill("Ana");
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#confirmPassword").fill("otra-distinta-cualquiera-5");
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#authError")).not.toBeEmpty();
+  await page.locator("#cancelAddProfile").click();
+  await expect(page.locator("#authError")).toBeEmpty();
+  await expect(page.locator("#masterPassword")).toHaveValue("");
+  await page.locator("#addProfileButton").click();
+  await expect(page.locator("#authUsername")).toHaveValue("");
+  await expect(page.locator("#masterPassword")).toHaveValue("");
+  await page.locator("#authUsername").fill("Ana");
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#confirmPassword").fill(passwordB);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#vaultGreeting")).toHaveText("Hola, Ana");
+  await page.locator("#lockButton").click();
+  await page.locator("#masterPassword").fill("equivocada-123456");
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#authError")).not.toBeEmpty();
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Josua" }).click();
+  await expect(page.locator("#authError")).toBeEmpty();
+  await expect(page.locator("#masterPassword")).toHaveValue("");
+});
+
+test("tras un fallo al crear, el modo añadir sigue y un segundo intento funciona", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await page.locator("#addProfileButton").click();
+  await page.locator("#authUsername").fill("Ana");
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#confirmPassword").fill(passwordB);
+  await page.evaluate(() => {
+    window.__failWrites = true;
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (window.__failWrites && /^clavelocal\.vault\.v1\.[0-9a-f]{8}/.test(key)) throw new DOMException("lleno", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+  });
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#authError")).not.toBeEmpty();
+  await expect(page.locator("#authTitle")).toHaveText("Añade un usuario");
+  await expect(page.locator("#cancelAddProfile")).toBeVisible();
+  await page.evaluate(() => { window.__failWrites = false; });
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#vaultGreeting")).toHaveText("Hola, Ana");
+  const index = await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profiles.v1")));
+  expect(index.profiles.map((p) => p.name)).toEqual(["Josua", "Ana"]);
+});
+
+test("un fallo del almacenamiento al añadir se explica en español", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.locator("#lockButton").click();
+  await page.locator("#addProfileButton").click();
+  await page.locator("#authUsername").fill("Ana");
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#confirmPassword").fill(passwordB);
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "clavelocal.profiles.v1") throw new DOMException("quota exceeded raw", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+  });
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#authError")).toHaveText("No se pudo guardar el usuario. Revisa el espacio disponible del navegador.");
+});
+
+test("con 10 usuarios el motivo se ve como texto", async ({ page }) => {
+  await createFirst(page, "Josua", passwordA, "Correo A");
+  await page.evaluate(() => {
+    const index = JSON.parse(localStorage.getItem("clavelocal.profiles.v1"));
+    for (let i = 1; i < 10; i++) {
+      const id = i.toString(16).padStart(8, "0");
+      index.profiles.push({ id, name: `Usuario ${i}` });
+      localStorage.setItem(`clavelocal.vault.v1.${id}`, "{}");
+    }
+    localStorage.setItem("clavelocal.profiles.v1", JSON.stringify(index));
+  });
+  await page.reload();
+  await expect(page.locator("#profileLimitNote")).toHaveText("Puedes tener hasta 10 usuarios.");
+});

@@ -149,7 +149,7 @@ function renderProfilePicker() {
   picker.hidden = state.adding || profiles.length < 2;
   const atLimit = profiles.length >= MAX_PROFILES;
   $("#addProfileButton").disabled = atLimit;
-  $("#addProfileButton").title = atLimit ? "Puedes tener hasta 10 usuarios." : "";
+  $("#profileLimitNote").hidden = !atLimit;
   $("#cancelAddProfile").hidden = !state.adding;
 }
 
@@ -157,6 +157,7 @@ function chooseProfile(id) {
   if (id === state.profileId || !selectProfile(id)) return;
   resetAuthForm();
   elements.authError.textContent = "";
+  configureAuth();
   elements.masterPassword.focus();
 }
 
@@ -184,6 +185,19 @@ function configureAuth() {
   try { exists = state.adding ? false : Boolean(getStoredVault()); }
   catch {
     authReadable = false;
+    // The identity shown must be the selected user's, never the previous one.
+    const unreadableName = activeProfileName();
+    $("#authUsernameGroup").hidden = true;
+    $("#authUsername").required = false;
+    elements.confirmGroup.classList.add("hidden");
+    elements.confirmPassword.required = false;
+    $("#addProfileButton").hidden = true;
+    $("#profileAvatar").hidden = !unreadableName;
+    $("#profileAvatar").textContent = unreadableName ? initials(unreadableName) : "";
+    $("#authLockIcon").hidden = Boolean(unreadableName);
+    elements.authKicker.textContent = "Bienvenido de nuevo";
+    elements.authTitle.textContent = unreadableName ? `Hola, ${unreadableName}` : "Abre tu bóveda";
+    elements.authDescription.textContent = "Esta bóveda no se puede abrir ahora.";
     $("#masterPolicy").hidden = true;
     elements.authError.textContent = "No se puede leer la bóveda. Conservamos los datos: abre Ayuda para restaurar una copia válida o revisa el almacenamiento del navegador.";
     elements.authSubmit.disabled = true;
@@ -282,7 +296,11 @@ async function handleAuth(event) {
   let added = null;
   if (state.adding) {
     try { added = addProfile(localStorage, username); }
-    catch (error) { elements.authError.textContent = error.message; renderProfilePicker(); return; }
+    catch (error) {
+      elements.authError.textContent = error.name === "Error" ? error.message : "No se pudo guardar el usuario. Revisa el espacio disponible del navegador.";
+      renderProfilePicker();
+      return;
+    }
     store = new VaultStore(localStorage, profileKeys(added.id).vault);
     state.profileId = added.id;
   }
