@@ -8,6 +8,13 @@ Gracias por ayudar a construir una herramienta de privacidad abierta y accesible
 - Para cambios grandes, abre primero un issue explicando el problema, el beneficio y los riesgos.
 - Nunca incluyas contraseñas reales, exportaciones de bóvedas, tokens o datos personales en commits, capturas, logs o issues.
 
+## Estructura del código
+
+- Lógica sin interfaz (cifrado, importadores, salud, perfiles…): módulos `*.mjs` en la raíz, con pruebas unitarias en `test/`.
+- Interfaz: un módulo `ui-*.mjs` por pantalla o función. El estado compartido (`ctx`, `state`, `elements`) y el guardado de la bóveda están en `ui-context.mjs`; el estado propio de cada pantalla queda dentro de su módulo.
+- `app.js` solo conecta controles y eventos y abre el último usuario.
+- Todo módulo nuevo se añade a `server.mjs` y `scripts/build.mjs`; `test/project.test.mjs` lo comprueba.
+
 ## Flujo recomendado
 
 1. Crea un fork y una rama descriptiva.
