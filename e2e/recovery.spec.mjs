@@ -131,6 +131,10 @@ test("bloquear con la clave a la vista la olvida y no guarda nada", async ({ pag
   await page.evaluate(() => { window.printed = 0; window.print = () => { window.printed += 1; }; });
   await page.locator("#recoveryPrint").click();
   expect(await page.evaluate(() => window.printed)).toBe(1);
+  // Only the key sheet prints until the print job reports it is done.
+  expect(await page.evaluate(() => document.body.classList.contains("print-recovery"))).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  expect(await page.evaluate(() => document.body.classList.contains("print-recovery"))).toBe(false);
   // The modal covers the lock button; an auto-lock reaches the same code path.
   await page.evaluate(() => document.querySelector("#lockButton").click());
   await expect(page.locator("#welcomeView")).toBeVisible();
@@ -228,4 +232,28 @@ test("tras recuperar se puede generar otra clave al momento", async ({ page }) =
   await expect(page.locator("#recoveryStepShow")).toBeVisible();
   const second = (await page.locator("#recoveryKeyText").textContent()).trim();
   expect(second).not.toBe(text);
+});
+
+test("si no se puede guardar la bóveda v2, sigue en v1 y no queda copia en formato anterior", async ({ page }) => {
+  await create(page);
+  const before = await read(page);
+  await page.locator("#recoveryButton").click();
+  await page.locator("#recoveryPassword").fill(password);
+  await page.locator("#recoveryGenerate").click();
+  await expect(page.locator("#recoveryStepShow")).toBeVisible();
+  const text = (await page.locator("#recoveryKeyText").textContent()).trim();
+  await page.locator("#recoveryShown").click();
+  const groups = text.split("-");
+  const index = async (id) => Number((await page.locator(`#${id}Label`).textContent()).match(/\d+/)[0]) - 1;
+  await page.locator("#recoveryCheckA").fill(groups[await index("recoveryCheckA")]);
+  await page.locator("#recoveryCheckB").fill(groups[await index("recoveryCheckB")]);
+  // Simulate a full storage only for the vault itself.
+  await page.evaluate((key) => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) { if (name === key) throw new DOMException("quota", "QuotaExceededError"); return original.call(this, name, value); };
+  }, vaultKey);
+  await page.locator("#recoveryConfirm").click();
+  await expect(page.locator("#recoveryConfirmError")).toContainText("No se pudo guardar");
+  expect(await read(page)).toBe(before);
+  expect(await read(page, `${vaultKey}.v1-backup`)).toBeNull();
 });
