@@ -1,6 +1,6 @@
 import { mkdir, copyFile, readFile, writeFile } from "node:fs/promises";
 
-const files = ["index.html", "styles.css", "app.js", "vault.mjs", "csv.mjs", "profile.mjs", "profiles.mjs", "session.mjs", "clipboard.mjs", "settings.mjs", "strength.mjs", "common-passwords.mjs", "health.mjs", "passphrase.mjs", "wordlist-es.mjs", "importers.mjs", "firststeps.mjs", "version.mjs"];
+const files = ["index.html", "styles.css", "app.js", "vault.mjs", "csv.mjs", "profile.mjs", "profiles.mjs", "session.mjs", "clipboard.mjs", "settings.mjs", "strength.mjs", "common-passwords.mjs", "health.mjs", "passphrase.mjs", "wordlist-es.mjs", "importers.mjs", "firststeps.mjs", "version.mjs", "ui-auth.mjs", "ui-backup.mjs", "ui-context.mjs", "ui-dialogs.mjs", "ui-entries.mjs", "ui-firststeps.mjs", "ui-generator.mjs", "ui-health.mjs", "ui-import.mjs", "ui-profiles.mjs", "ui-security.mjs", "ui-session.mjs", "ui-updater.mjs"];
 for (const directory of ["dist", "site/demo"]) {
   await mkdir(directory, { recursive: true });
   for (const file of files) await copyFile(file, `${directory}/${file}`);

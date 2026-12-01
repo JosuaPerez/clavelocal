@@ -4,6 +4,8 @@ Todos los cambios importantes se documentarán aquí siguiendo un esquema inspir
 
 ## [Sin publicar]
 
+- Interno: `app.js` se divide en módulos `ui-*.mjs` por pantalla o función (acceso, sesión, perfil, seguridad, salud, entradas, generador, copias, primeros pasos, importación, actualizador y diálogos). El estado compartido vive en `ui-context.mjs` y `app.js` solo conecta los controles y abre el último usuario. Sin cambios visibles: las mismas pruebas unitarias y e2e pasan sin modificarlas.
+
 ## [0.7.0] - 2026-11-30
 
 - Varios usuarios en el mismo equipo: cada uno con su bóveda, su clave maestra y su sesión. La pantalla de acceso tiene un selector, con «Añadir usuario» y «Cambiar de usuario».
