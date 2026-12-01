@@ -52,6 +52,8 @@ test("importación con clave incorrecta no reemplaza; restauración válida func
 });
 test("demo no persiste datos", async ({ page }) => {
   await page.goto("/");
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+
   await page.locator("#demoButton").click();
   await expect(page.locator("#entryList")).toContainText("Correo de ejemplo");
   expect(await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1"))).toBeNull();

@@ -1,5 +1,5 @@
 // Encrypted copy download and the export reminder.
-import { validateEnvelope } from "./vault.mjs";
+import { FORMAT_V2, validateEnvelope } from "./vault.mjs";
 import { state, $, activeKeys, ctx } from "./ui-context.mjs";
 import { showToast } from "./ui-dialogs.mjs";
 
@@ -33,6 +33,7 @@ export function exportVault() {
   try {
     const stored = validateEnvelope(JSON.parse(localStorage.getItem(ctx.store.storageKey)));
     downloadEnvelope(stored);
+    if (stored.format === FORMAT_V2) showToast("Copia cifrada solicitada. Usa el formato nuevo: solo ClaveLocal 0.8.0 o posterior puede abrirla.");
   } catch { showToast("No se pudo solicitar la descarga de la copia cifrada."); return; }
   try { localStorage.setItem(activeKeys().lastExport, new Date().toISOString()); }
   catch { /* The requested download can still complete. */ }

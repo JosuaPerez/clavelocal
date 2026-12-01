@@ -12,6 +12,7 @@ import { clearHealth } from "./ui-health.mjs";
 import { resetImports } from "./ui-import.mjs";
 import { renderProfile } from "./ui-profiles.mjs";
 import { resetChangeKeyDialog, resetRekeyRecovery } from "./ui-security.mjs";
+import { pruneV1Backup, resetRecovery } from "./ui-recovery.mjs";
 
 export const lockPolicy = createLockPolicy({ lock: (message) => lockVault(message) });
 
@@ -57,6 +58,8 @@ export function unlockUi() {
   renderEntries();
   $("#settingsButton").disabled = state.demo;
   $("#changeKeyButton").disabled = state.demo;
+  $("#recoveryButton").disabled = state.demo;
+  pruneV1Backup();
   $("#healthButton").disabled = state.demo;
   $("#switchUserButton").disabled = state.demo;
   updateExportReminder();
@@ -84,6 +87,8 @@ export function lockVault(message = "Bóveda bloqueada") {
   $("#settingsError").textContent = "";
   $("#changeKeyDialog").close();
   resetChangeKeyDialog();
+  $("#recoveryDialog").close();
+  resetRecovery();
   resetRekeyRecovery();
   elements.entryForm.reset();
   resetAuthForm();

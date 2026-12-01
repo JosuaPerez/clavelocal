@@ -69,6 +69,8 @@ test("ocultar los primeros pasos es permanente y el recordatorio de copia sigue 
 test("la demo no muestra primeros pasos", async ({ page }) => {
   await page.goto("http://127.0.0.1:4174/");
   await page.getByRole("link", { name: "Probar demo" }).click();
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+
   await page.locator("#demoButton").click();
   await expect(page.locator("#vaultView")).toBeVisible();
   await expect(page.locator("#firstSteps")).toBeHidden();

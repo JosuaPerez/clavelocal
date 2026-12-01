@@ -14,6 +14,8 @@ async function prepare(page, native = false) {
   }, native);
   await page.clock.install();
   await page.goto("/");
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+
   await page.locator("#demoButton").click();
   await page.getByRole("button", { name: "Copiar contraseña", exact: true }).first().click();
 }

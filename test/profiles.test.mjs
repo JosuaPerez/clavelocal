@@ -25,12 +25,13 @@ test("constantes del índice", () => {
 
 test("profileKeys deriva las claves del id y rechaza ids no válidos", () => {
   assert.deepEqual(profileKeys("main"), {
-    vault: "clavelocal.vault.v1", previous: "clavelocal.vault.v1.previous", lastExport: "clavelocal.last-export.v1",
+    vault: "clavelocal.vault.v1", previous: "clavelocal.vault.v1.previous", v1Backup: "clavelocal.vault.v1.v1-backup", lastExport: "clavelocal.last-export.v1",
     lockReviewed: "clavelocal.first-steps.lock.v1", healthReviewed: "clavelocal.first-steps.health.v1", dismissed: "clavelocal.first-steps.dismissed.v1"
   });
   const keys = profileKeys(ID);
   assert.equal(keys.vault, "clavelocal.vault.v1.a1b2c3d4");
   assert.equal(keys.previous, "clavelocal.vault.v1.a1b2c3d4.previous");
+  assert.equal(keys.v1Backup, "clavelocal.vault.v1.a1b2c3d4.v1-backup");
   assert.equal(keys.lastExport, "clavelocal.last-export.v1.a1b2c3d4");
   assert.equal(keys.lockReviewed, "clavelocal.first-steps.lock.v1.a1b2c3d4");
   assert.equal(keys.healthReviewed, "clavelocal.first-steps.health.v1.a1b2c3d4");

@@ -395,6 +395,21 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .danger-text { color: var(--danger); }
 .profile-actions { flex-wrap: wrap; }
 #profileDialog .danger-text { margin: 0 0 12px; padding: 0; }
+.recovery-dialog section > p:first-child { margin-top: 0; }
+.recovery-dialog .microcopy { margin: 10px 0 0; }
+.recovery-dialog label { display: block; margin-top: 16px; }
+.recovery-sheet { margin: 18px 0 6px; padding: 18px; border: 1px dashed rgba(var(--accent-rgb),.45); border-radius: 12px; background: rgba(var(--ink-rgb),.03); }
+.recovery-sheet-title, .recovery-sheet-note { margin: 0; color: var(--muted); font-size: .8rem; }
+.recovery-key { margin: 10px 0; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 1.15rem; letter-spacing: .06em; line-height: 1.6; word-break: break-word; user-select: all; }
+.recovery-dialog .recovery-actions { margin: 12px 0 0; }
+.recovery-v1 { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--text-2); }
+#recoveryCheckA, #recoveryCheckB { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .1em; max-width: 10ch; }
+/* Printing the recovery key shows only its sheet, never the rest of the vault. */
+@media print {
+  body.print-recovery * { visibility: hidden !important; }
+  body.print-recovery #recoveryPrintSheet, body.print-recovery #recoveryPrintSheet * { visibility: visible !important; color: #000 !important; }
+  body.print-recovery #recoveryPrintSheet { position: fixed; inset: 0 auto auto 0; width: 100%; border-color: #000; background: #fff; }
+}
 .confirm-dialog label { display: block; margin: 0 0 6px; font-weight: 600; }
 .confirm-dialog input[type="text"] { width: 100%; box-sizing: border-box; }
 .confirm-dialog .form-error { min-height: 1.2em; margin: 8px 0 12px; }

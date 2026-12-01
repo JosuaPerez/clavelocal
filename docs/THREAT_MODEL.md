@@ -31,6 +31,20 @@ Cambiar la clave requiere una bóveda abierta, verificar la clave actual contra 
 
 La rotación mantiene en `.previous` el envoltorio anterior. Esa copia y las exportaciones hechas con la clave anterior siguen expuestas si alguien conoce o adivina esa clave. Tras cambiarla se ofrece descargar una copia nueva y eliminar explícitamente la copia local que dejó la rotación. La eliminación comprueba que sea la misma copia bajo el Web Lock, pide confirmación y no afecta a archivos externos ni garantiza borrado físico. Las escrituras posteriores pueden rotar `.previous` de nuevo. La rotación no remedia una copia previamente robada ni protege frente a malware en el equipo.
 
+En una bóveda `v2` (con clave de recuperación activada en algún momento) cambiar la clave maestra solo reescribe la envoltura `master` de la clave de datos; los datos cifrados y la envoltura de recuperación no cambian. Las copias anteriores siguen abriéndose con la clave maestra anterior, igual que en `v1`.
+
+## Clave de recuperación
+
+Desde 0.8.0 cada usuario puede activar una clave de recuperación. La bóveda pasa al formato `clavelocal-v2`: una clave de datos aleatoria cifra la bóveda y queda envuelta por la clave maestra (PBKDF2-SHA256, 600.000 iteraciones) y por la clave de recuperación (160 bits aleatorios, HKDF-SHA256). La clave de recuperación no se estira porque ya tiene entropía alta; quien tenga una copia de la bóveda no puede adivinarla de forma práctica. Detalles del formato en el [ADR 0003](adr/0003-perfiles-y-clave-de-recuperacion.md#decisiones-de-implementación-entrega-2).
+
+- **Es una segunda clave maestra.** Quien tenga la clave de recuperación y una copia de la bóveda (el archivo local, `.previous` o una exportación hecha mientras esa clave estaba activa) puede abrirla. Se debe guardar fuera del equipo y con el mismo cuidado que la clave maestra.
+- **Se muestra una sola vez y nunca se guarda**, ni cifrada ni en claro; solo se guarda su envoltura. Para activarla hay que verificar la clave maestra y reescribir dos grupos elegidos al azar. Cerrar el diálogo o bloquear la bóveda la descarta.
+- **Copiar e imprimir** la exponen fuera de la app: el portapapeles se limpia como en el resto de la app cuando el sistema lo permite, y la impresión puede quedar en colas o archivos del sistema de impresión, que la app no controla.
+- **Generar otra o desactivarla** crea una clave de datos nueva y recifra la bóveda. La clave anterior deja de abrir la bóveda actual, pero **sigue abriendo las copias** que se hicieron mientras era válida.
+- **Perderla** no empeora la situación previa: sin ella, olvidar la clave maestra sigue siendo irrecuperable.
+- La sesión solo guarda una `CryptoKey` no extraíble de la clave de datos; sus bytes se ponen a cero después de envolver o desenvolver. Por eso activar, regenerar y desactivar piden la clave maestra.
+- Al activarla por primera vez, la bóveda `v1` se conserva en `<clave>.v1-backup`, que no se rota, para poder volver a una versión anterior a 0.8.0. Se abre con la clave maestra de entonces y se borra a los 90 días o cuando el usuario lo pide. Las versiones anteriores a 0.8.0 no abren copias `v2`.
+
 ## Salud de la bóveda
 
 La vista de salud analiza la bóveda abierta en memoria y no usa red ni almacenamiento: no guarda hashes, mapas ni resultados, y solo escribe en el DOM nombres de sitio y usuario, nunca contraseñas. Se limpia al cerrarla y al bloquear. Marca como cortas o predecibles las claves que el filtro de creación bloquearía, como repetidas las contraseñas idénticas entre entradas y como "sin editar" las entradas cuya fecha de edición supera 365 días; esa fecha cambia con cualquier edición, no solo con la contraseña. No detecta filtraciones en otros servicios, y quien tenga la bóveda abierta ya puede ver esas contraseñas.

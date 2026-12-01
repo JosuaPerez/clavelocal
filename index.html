@@ -109,6 +109,7 @@
               <button id="healthButton" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.2 7.7 8 9 4.8-1.3 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><span>Salud de la bóveda</span></button>
               <button id="settingsButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Ajustes de bloqueo</span></button>
               <button id="changeKeyButton" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 3 3"/></svg><span>Cambiar clave maestra</span></button>
+              <button id="recoveryButton" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/></svg><span>Clave de recuperación</span></button>
             </div>
             <div class="sidebar-group" role="group" aria-labelledby="groupData">
               <p class="sidebar-group-label" id="groupData">Copias y datos</p>
@@ -278,6 +279,44 @@
         </fieldset>
         <p class="form-error" id="changeKeyError" role="alert"></p>
         <div class="dialog-actions"><button id="cancelChangeKey" class="secondary-button" type="button">Cancelar</button><button id="saveChangeKey" class="primary-button" type="submit" disabled>Cambiar clave maestra</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="recoveryDialog" class="app-dialog recovery-dialog" aria-labelledby="recoveryTitle">
+      <form id="recoveryForm" novalidate>
+        <h2 id="recoveryTitle" tabindex="-1">Clave de recuperación</h2>
+        <section id="recoveryStepStatus">
+          <p id="recoveryStatus"></p>
+          <p class="microcopy">Funciona como una segunda clave maestra: quien la tenga junto con una copia de tu bóveda puede abrirla. Guárdala en papel o en un lugar seguro fuera de este equipo. ClaveLocal no la guarda y no puede mostrártela otra vez.</p>
+          <p class="microcopy" id="recoveryExportHint">Antes de continuar, exporta una copia cifrada desde «Copias y datos».</p>
+          <label for="recoveryPassword">Clave maestra</label>
+          <input id="recoveryPassword" type="password" autocomplete="current-password" required>
+          <div class="recovery-v1" id="recoveryV1Backup" hidden>
+            <p id="recoveryV1Text"></p>
+            <div class="recovery-actions"><button id="recoveryV1Download" class="secondary-button" type="button">Descargar copia en formato anterior</button><button id="recoveryV1Delete" class="text-button danger-text" type="button">Eliminarla</button></div>
+          </div>
+          <p class="form-error" id="recoveryError" role="alert"></p>
+          <div class="dialog-actions"><button id="recoveryDisable" class="text-button danger-text" type="button" hidden>Desactivar</button><button id="recoveryCancel" class="secondary-button" type="button">Cancelar</button><button id="recoveryGenerate" class="primary-button" type="submit">Generar clave de recuperación</button></div>
+        </section>
+        <section id="recoveryStepShow" hidden>
+          <p>Anota esta clave ahora. Solo se muestra esta vez.</p>
+          <div class="recovery-sheet" id="recoveryPrintSheet">
+            <p class="recovery-sheet-title">ClaveLocal · clave de recuperación</p>
+            <p class="recovery-key" id="recoveryKeyText" aria-live="polite"></p>
+            <p class="recovery-sheet-note" id="recoveryKeyFor"></p>
+          </div>
+          <div class="recovery-actions"><button id="recoveryCopy" class="secondary-button" type="button">Copiar</button><button id="recoveryPrint" class="secondary-button" type="button">Imprimir</button></div>
+          <div class="dialog-actions"><button id="recoveryShowCancel" class="secondary-button" type="button">Cancelar</button><button id="recoveryShown" class="primary-button" type="button">Ya la guardé</button></div>
+        </section>
+        <section id="recoveryStepConfirm" hidden>
+          <p id="recoveryConfirmText"></p>
+          <label for="recoveryCheckA" id="recoveryCheckALabel"></label>
+          <input id="recoveryCheckA" type="text" autocomplete="off" spellcheck="false" maxlength="4" required>
+          <label for="recoveryCheckB" id="recoveryCheckBLabel"></label>
+          <input id="recoveryCheckB" type="text" autocomplete="off" spellcheck="false" maxlength="4" required>
+          <p class="form-error" id="recoveryConfirmError" role="alert"></p>
+          <div class="dialog-actions"><button id="recoveryBack" class="secondary-button" type="button">Volver a verla</button><button id="recoveryConfirm" class="primary-button" type="button">Activar</button></div>
+        </section>
       </form>
     </dialog>
 

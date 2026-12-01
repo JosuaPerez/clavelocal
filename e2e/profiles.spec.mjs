@@ -366,6 +366,8 @@ test("cambiar de usuario con un guardado en curso no mezcla ni toca la bóveda d
 
 test("en la demostración el botón de cambiar de usuario está deshabilitado", async ({ page }) => {
   await page.goto("/");
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+
   await page.locator("#demoButton").click();
   await expect(page.locator("#vaultView")).toBeVisible();
   await expect(page.locator("#switchUserButton")).toBeDisabled();

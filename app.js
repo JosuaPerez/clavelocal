@@ -19,6 +19,7 @@ import { showProfileDialog, showDeleteProfileDialog, updateDeleteConfirm, confir
 import { showSettings, saveSettings, updateChangeKeyPolicy, resetChangeKeyDialog, showChangeKey, saveChangeKey, deleteRekeyBackup } from "./ui-security.mjs";
 import { lockPolicy, selectProfile, lockVault, resetInactivityTimer, startDemo, dropStaleProfile } from "./ui-session.mjs";
 import { setupUpdater } from "./ui-updater.mjs";
+import { bindRecoveryEvents } from "./ui-recovery.mjs";
 
 function bindEvents() {
   $("#settingsButton").addEventListener("click", showSettings);
@@ -66,6 +67,7 @@ function bindEvents() {
   $("#deleteProfileCancel").addEventListener("click", () => $("#deleteProfileDialog").close());
   $("#deleteProfileDialog").addEventListener("close", () => { $("#deleteProfileConfirmName").value = ""; $("#deleteProfileError").textContent = ""; $("#deleteProfileConfirm").disabled = true; delete $("#deleteProfileDialog").dataset.expectedName; delete $("#deleteProfileDialog").dataset.expectedId; });
   setupUpdater();
+  bindRecoveryEvents();
   $("#csvImportButton").addEventListener("click", () => chooseImportFile("other"));
   $("#csvForm").addEventListener("submit", confirmCsv);
   $("#csvDialog").addEventListener("close", () => {
@@ -181,3 +183,5 @@ if (document.documentElement.dataset.mode === "demo") {
   $("#exportButton").disabled = true;
   $("#useGeneratedButton").disabled = true;
 }
+// Every control is wired: tests (and anything else) can rely on this marker.
+document.documentElement.dataset.ready = "1";
