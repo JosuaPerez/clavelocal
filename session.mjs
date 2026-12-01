@@ -1,4 +1,6 @@
-import { ITERATIONS, StorageWriteError, decode, deriveKey, encryptVault, openVault, randomBytes } from "./vault.mjs";
+import { FORMAT_V1, FORMAT_V2, ITERATIONS, StorageWriteError, deriveKey, encryptVault, openEnvelope, openVault, randomBytes, rewrapMaster } from "./vault.mjs";
+
+const v1Keys = (key, salt, iterations = ITERATIONS) => ({ format: FORMAT_V1, key, salt, iterations });
 
 // The caller holds the Web Lock for the entire operation, including migration.
 export async function openSession(store, password, createVault, isCurrent = () => true) {
@@ -11,12 +13,13 @@ export async function openSession(store, password, createVault, isCurrent = () =
     const envelope = await encryptVault(key, vault, salt);
     assertCurrent();
     store.commit(envelope);
-    return { key, salt, iterations: ITERATIONS, vault, warning: "" };
+    return { keys: v1Keys(key, salt), vault, warning: "" };
   }
-  const opened = await openVault(password, stored);
-  const current = { ...opened, salt: decode(stored.kdf.salt), iterations: stored.kdf.iterations, warning: "" };
+  const opened = await openEnvelope(password, stored);
+  const current = { ...opened, warning: "" };
   assertCurrent();
-  if (current.iterations === ITERATIONS) return current;
+  // v2 always uses the current work factor; only an old v1 vault is migrated here.
+  if (opened.keys.format === FORMAT_V2 || opened.keys.iterations === ITERATIONS) return current;
   const salt = randomBytes(16);
   const key = await deriveKey(password, salt);
   const migrated = await encryptVault(key, opened.vault, salt);
@@ -29,7 +32,7 @@ export async function openSession(store, password, createVault, isCurrent = () =
     if (error.backupRecoveryFailed) current.warning += " La bóveda principal sigue intacta, pero la copia anterior pudo cambiar. Exporta una copia cifrada.";
     return current;
   }
-  return { ...opened, key, salt, iterations: ITERATIONS, warning: "" };
+  return { vault: opened.vault, keys: v1Keys(key, salt), warning: "" };
 }
 
 export class RekeyVerificationError extends Error {
@@ -49,16 +52,24 @@ export async function rekeySession(store, { current, next, vault, isCurrent = ()
   after.fill(0);
   if (same) throw new Error("La clave nueva debe ser distinta de la actual.");
   const envelope = store.currentEnvelope();
-  try { await openVault(current, envelope); }
-  catch { throw new Error("No se pudo verificar la clave actual."); }
-  if (!isCurrent()) throw new Error("Operación cancelada");
-  const salt = randomBytes(16);
-  const key = await deriveKey(next, salt, ITERATIONS);
-  const encrypted = await encryptVault(key, vault, salt, ITERATIONS);
+  let encrypted, keys;
+  if (envelope.format === FORMAT_V2) {
+    // v2 only rewraps the data key: entries and the recovery wrap are kept as they are.
+    try { ({ envelope: encrypted, keys } = await rewrapMaster(envelope, current, next)); }
+    catch { throw new Error("No se pudo verificar la clave actual."); }
+  } else {
+    try { await openVault(current, envelope); }
+    catch { throw new Error("No se pudo verificar la clave actual."); }
+    if (!isCurrent()) throw new Error("Operación cancelada");
+    const salt = randomBytes(16);
+    const key = await deriveKey(next, salt, ITERATIONS);
+    encrypted = await encryptVault(key, vault, salt, ITERATIONS);
+    keys = v1Keys(key, salt);
+  }
   if (!isCurrent()) throw new Error("Operación cancelada");
   const previous = store.commit(encrypted);
   try {
     if (!store.matchesCurrent()) throw new Error("Readback mismatch");
   } catch { throw new RekeyVerificationError(); }
-  onCommit({ key, salt, iterations: ITERATIONS, previous });
+  onCommit({ keys, previous });
 }

@@ -215,9 +215,8 @@ export async function handleAuth(event) {
       }, () => generation === ctx.session);
       if (creating) { clearLastExport(); registerNewProfile(username); }
       if (generation !== ctx.session) throw new Error("Operación cancelada");
-      state.key = opened.key;
-      state.salt = opened.salt;
-      state.iterations = opened.iterations;
+      state.keys = opened.keys;
+      state.key = opened.keys.key;
       state.vault = opened.vault;
       $("#vaultNotice").textContent = opened.warning;
       $("#vaultNotice").hidden = !opened.warning;
@@ -233,8 +232,7 @@ export async function handleAuth(event) {
     unlockUi();
   } catch (error) {
     state.key = null;
-    state.salt = null;
-    state.iterations = null;
+    state.keys = null;
     if (added) {
       // Never leave an empty user behind; the other users are not touched.
       try { removeProfile(localStorage, added.id); } catch { /* The index is rebuilt from the vaults on the next load. */ }

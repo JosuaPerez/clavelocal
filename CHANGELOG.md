@@ -4,6 +4,7 @@ Todos los cambios importantes se documentarán aquí siguiendo un esquema inspir
 
 ## [Sin publicar]
 
+- Clave de recuperación, primera parte (ADR 0003, entrega 2): formato de bóveda `clavelocal-v2`, en el que una clave de datos aleatoria cifra la bóveda y queda protegida por una envoltura de la clave maestra y, opcionalmente, otra de la clave de recuperación (160 bits en base32 con carácter de verificación, derivada con HKDF). La app abre y guarda bóvedas `v2`, cambia su clave maestra reenvolviendo solo la clave de datos y restaura copias `v2` tal cual, avisando de si traen o quitan una clave de recuperación. Todavía no hay pantalla para activarla; las bóvedas siguen siendo `v1` hasta entonces.
 - Interno: `app.js` se divide en módulos `ui-*.mjs` por pantalla o función (acceso, sesión, perfil, seguridad, salud, entradas, generador, copias, primeros pasos, importación, actualizador y diálogos). El estado compartido vive en `ui-context.mjs` y `app.js` solo conecta los controles y abre el último usuario. Sin cambios visibles: las mismas pruebas unitarias y e2e pasan sin modificarlas.
 
 ## [0.7.0] - 2026-11-30

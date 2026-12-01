@@ -25,7 +25,7 @@ for (const factor of [310, 600]) {
     const store = new VaultStore(storage);
     if (factor === 310) storage.fail = (call) => call === 1;
     const opened = await openSession(store, password, noCreate);
-    assert.equal(opened.iterations, factor * 1000);
+    assert.equal(opened.keys.iterations, factor * 1000);
     storage.fail = () => false;
     const vault = {
       ...opened.vault,
@@ -37,7 +37,7 @@ for (const factor of [310, 600]) {
     const saved = JSON.parse(storage.getItem(STORAGE_KEY));
     assert.notEqual(saved.kdf.salt, original.kdf.salt);
     assert.equal(saved.kdf.iterations, 600000);
-    assert.equal(active.iterations, 600000);
+    assert.equal(active.keys.iterations, 600000);
     assert.deepEqual((await openVault(newPassword, saved)).vault, vault);
     await assert.rejects(openVault(password, saved));
     const backup = storage.getItem(`${STORAGE_KEY}.previous`);
@@ -118,7 +118,7 @@ test("abrir tres veces no escribe y conserva la copia previa a una edición", as
   assert.equal(storage.getItem(`${STORAGE_KEY}.previous`), "older-backup");
   const opened = await openSession(store, password, noCreate);
   const edited = { ...opened.vault, profile: { version: 1, username: "Prueba" } };
-  store.commit(await encryptVault(opened.key, edited, opened.salt, opened.iterations));
+  store.commit(await encryptVault(opened.keys.key, edited, opened.keys.salt, opened.keys.iterations));
   const current = storage.getItem(STORAGE_KEY);
   for (let i = 0; i < 3; i++) await openSession(store, password, noCreate);
   assert.equal(storage.writes, 2);
@@ -130,7 +130,7 @@ test("migración 310k conserva entradas y archivo anterior", async () => {
   const old = await vector(310);
   const storage = memory(old);
   const opened = await openSession(new VaultStore(storage), password, noCreate);
-  assert.equal(opened.iterations, 600000);
+  assert.equal(opened.keys.iterations, 600000);
   assert.deepEqual(opened.vault, (await openVault(password, old)).vault);
   assert.equal(storage.getItem(`${STORAGE_KEY}.previous`), JSON.stringify(old));
   assert.deepEqual((await openVault(password, JSON.parse(storage.getItem(STORAGE_KEY)))).vault, opened.vault);
@@ -143,13 +143,13 @@ for (const failAt of [1, 2]) {
     storage.fail = (call) => call === failAt;
     const store = new VaultStore(storage);
     const opened = await openSession(store, password, noCreate);
-    assert.equal(opened.iterations, 310000);
+    assert.equal(opened.keys.iterations, 310000);
     assert.match(opened.warning, /No pudimos actualizar/);
     assert.equal(storage.getItem(STORAGE_KEY), JSON.stringify(old));
     assert.equal(storage.getItem(`${STORAGE_KEY}.previous`), "older-backup");
     storage.fail = () => false;
     const next = { ...opened.vault, profile: { version: 1, username: "Prueba" } };
-    const encrypted = await encryptVault(opened.key, next, opened.salt, opened.iterations);
+    const encrypted = await encryptVault(opened.keys.key, next, opened.keys.salt, opened.keys.iterations);
     store.commit(encrypted);
     assert.equal(encrypted.kdf.iterations, 310000);
     assert.deepEqual((await openVault(password, encrypted)).vault, next);
@@ -164,7 +164,7 @@ test("fallo al restaurar copia: principal intacta, copia alterada y aviso explí
   assert.equal(storage.getItem(STORAGE_KEY), JSON.stringify(old));
   assert.equal(storage.getItem(`${STORAGE_KEY}.previous`), JSON.stringify(old));
   assert.match(opened.warning, /copia anterior pudo cambiar/);
-  assert.equal(opened.iterations, 310000);
+  assert.equal(opened.keys.iterations, 310000);
 });
 
 test("fallo principal restaura ausencia de copia y no actualiza expected", async () => {

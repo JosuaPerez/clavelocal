@@ -1,6 +1,6 @@
 // Shared state, DOM lookups and the vault write path used by every UI module.
 import { MAIN_ID, profileKeys } from "./profiles.mjs";
-import { encryptVault, VaultStore } from "./vault.mjs";
+import { sealEnvelope, VaultStore } from "./vault.mjs";
 
 // The shared mutable state lives in one object: imported bindings cannot be reassigned.
 export const ctx = {
@@ -18,8 +18,8 @@ export const state = {
   vault: { version: 1, entries: [] },
   filter: "all",
   page: 1,
-  salt: null,
-  iterations: null,
+  // What a save needs to encrypt again: the format plus its key material. `key` stays the unlocked flag.
+  keys: null,
   demo: false,
 };
 
@@ -62,7 +62,7 @@ export async function persistVault(next) {
   const generation = ctx.session;
   const target = ctx.store;
   try {
-    const encrypted = await encryptVault(state.key, next, state.salt, state.iterations);
+    const encrypted = await sealEnvelope(state.keys, next);
     await withStorageLock(() => {
       if (generation !== ctx.session || !state.key || target !== ctx.store) throw new Error("La bóveda se bloqueó antes de guardar. Vuelve a abrirla.");
       target.commit(encrypted);
