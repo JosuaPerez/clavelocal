@@ -333,7 +333,8 @@ async function handleAuth(event) {
     }, store);
     if (generation !== session || !state.key) {
       // The new user exists now; leave add mode so the screen shows it instead of «Añade un usuario».
-      if (added && state.adding) { state.adding = false; configureAuth(); }
+      // Also clear the form so the just-typed master password or suggested phrase is not left on screen.
+      if (added && state.adding) { state.adding = false; resetAuthForm(); configureAuth(); }
       return;
     }
     state.adding = false;
