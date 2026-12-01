@@ -538,6 +538,28 @@ test("restaurar una copia cuyo nombre ya usa otro usuario conserva el nombre del
   await expect(page.locator("#toast")).toContainText("ya lo usa otro usuario");
   await expect(page.locator("#profilePicker button.profile-choice", { hasText: "Josua" })).toHaveCount(1);
   await expect(page.locator("#profilePicker button.profile-choice", { hasText: "Ana" })).toHaveCount(1);
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profile.v1")).username)).toBe("Josua");
+});
+
+test("restaurar con el segundo usuario activo solo cambia su bóveda y sincroniza su nombre", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#lockButton").click();
+  const mainBefore = await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1"));
+  const cacheBefore = await page.evaluate(() => localStorage.getItem("clavelocal.profile.v1"));
+  const otherKey = await otherVaultKey(page);
+  const otherBefore = await page.evaluate((k) => localStorage.getItem(k), otherKey);
+  const backup = await makeBackup(page, "Beatriz", passwordB);
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Ana" }).click();
+  await restoreFromLock(page, backup, passwordB);
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Beatriz");
+  await expect(page.locator("#profilePicker button.profile-choice", { hasText: "Josua" })).toHaveCount(1);
+  expect(await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1"))).toBe(mainBefore);
+  expect(await page.evaluate(() => localStorage.getItem("clavelocal.profile.v1"))).toBe(cacheBefore);
+  expect(await page.evaluate((k) => localStorage.getItem(k), otherKey)).not.toBe(otherBefore);
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Restaurado");
 });
 
 test("restaurar una copia sin perfil no rompe el índice", async ({ page }) => {

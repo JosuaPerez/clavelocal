@@ -78,9 +78,13 @@ export function loadProfiles(storage) {
   return index;
 }
 
+export class DuplicateNameError extends Error {
+  constructor() { super("Ya existe un usuario con ese nombre."); }
+}
+
 function checkName(profiles, name, ownId) {
   const clean = normalizeUsername(name);
-  if (profiles.some((p) => p.id !== ownId && p.name.toLowerCase() === clean.toLowerCase())) throw new Error("Ya existe un usuario con ese nombre.");
+  if (profiles.some((p) => p.id !== ownId && p.name.toLowerCase() === clean.toLowerCase())) throw new DuplicateNameError();
   return clean;
 }
 

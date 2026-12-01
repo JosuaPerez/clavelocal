@@ -13,7 +13,7 @@ import { generatePassphrase, passphraseEntropyBits } from "./passphrase.mjs";
 import { passphraseWords } from "./wordlist-es.mjs";
 import { APP_VERSION } from "./version.mjs";
 import { firstSteps } from "./firststeps.mjs";
-import { PROFILES_KEY, MAIN_ID, MAX_PROFILES, profileKeys, loadProfiles, addProfile, renameProfile, removeProfile, setLastProfile } from "./profiles.mjs";
+import { DuplicateNameError, PROFILES_KEY, MAIN_ID, MAX_PROFILES, profileKeys, loadProfiles, addProfile, renameProfile, removeProfile, setLastProfile } from "./profiles.mjs";
 const PAGE_SIZE = 10;
 const EXPORT_REMINDER_MS = 30 * 24 * 60 * 60 * 1000;
 // The active profile decides which vault and which per-profile flags the app touches.
@@ -1190,8 +1190,12 @@ async function confirmImport(event) {
     }, target);
     if (generation !== session || target !== store) return;
     // A backup without a profile keeps the name already known for this user.
-    if (pid === MAIN_ID && opened.vault.profile) cacheProfile(localStorage, opened.vault.profile);
     const renamed = syncProfileName(opened.vault.profile, pid);
+    if (pid === MAIN_ID && opened.vault.profile) {
+      // On a collision the index name wins, so the cache never adopts the colliding one.
+      const kept = renamed ? opened.vault.profile : { version: 1, username: loadProfiles(localStorage).profiles.find((p) => p.id === pid)?.name };
+      if (kept.username) cacheProfile(localStorage, kept);
+    }
     lockVault(renamed ? "Copia verificada y restaurada. Abre tu bóveda." : "Copia restaurada. El nombre de la copia ya lo usa otro usuario, así que conservamos el nombre actual. Abre tu bóveda.");
   } catch {
     $("#importError").textContent = "No se pudo verificar o guardar la copia. Revisa su clave y el espacio disponible. La bóveda actual no fue reemplazada.";
@@ -1216,10 +1220,9 @@ function syncProfileName(profile, id = state.profileId) {
     if (loadProfiles(localStorage).profiles.find((p) => p.id === id)?.name === profile.username) return true;
     renameProfile(localStorage, id, profile.username);
   }
-  catch {
-    // A duplicate or missing index entry never blocks the vault; report a duplicate to the caller.
-    try { return !loadProfiles(localStorage).profiles.some((p) => p.id !== id && p.name.toLocaleLowerCase("es") === profile.username.toLocaleLowerCase("es")); }
-    catch { return true; }
+  catch (error) {
+    // A missing index entry never blocks the vault; only a duplicate name is reported.
+    return !(error instanceof DuplicateNameError);
   }
   return true;
 }
