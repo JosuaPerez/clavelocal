@@ -488,3 +488,122 @@ test("eliminar en una pestaña no deja a otra con un usuario borrado en Crea tu 
   await expect(other.locator("#entryList")).toContainText("Correo A");
   expect(await other.evaluate(() => Object.keys(localStorage).filter((k) => /\.[0-9a-f]{8}(\.|$)/.test(k)))).toEqual([]);
 });
+
+async function otherVaultKey(page) {
+  return page.evaluate(() => Object.keys(localStorage).find((k) => /^clavelocal\.vault\.v1\.[0-9a-f]{8}$/.test(k)));
+}
+async function makeBackup(page, username, pass) {
+  return page.evaluate(async ({ username, pass }) => {
+    const { randomBytes, deriveKey, encryptVault } = await import("/vault.mjs");
+    const salt = randomBytes(16);
+    const vault = { version: 1, profile: { version: 1, username }, entries: [{ id: "r-1", site: "Restaurado", username: "x@example.invalid", password: "ficticia", notes: "", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z" }] };
+    return JSON.stringify(await encryptVault(await deriveKey(pass, salt), vault, salt));
+  }, { username, pass });
+}
+async function restoreFromLock(page, backup, pass) {
+  await page.locator("#helpButton").click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator("#restoreButton").click();
+  await (await chooser).setFiles({ name: "copia.json", mimeType: "application/json", buffer: Buffer.from(backup) });
+  await page.locator("#importPassword").fill(pass);
+  await page.locator("#importForm button[type=submit]").click();
+  await page.locator("#confirmOk").click();
+}
+
+test("restaurar una copia reemplaza solo la bóveda del usuario abierto y sincroniza su nombre en el índice", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#lockButton").click();
+  const otherKey = await otherVaultKey(page);
+  const otherBefore = await page.evaluate((k) => localStorage.getItem(k), otherKey);
+  const backup = await makeBackup(page, "Renombrado", passwordA);
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Josua" }).click();
+  await restoreFromLock(page, backup, passwordA);
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Renombrado");
+  await expect(page.locator("#profilePicker button.profile-choice", { hasText: "Renombrado" })).toHaveCount(1);
+  await expect(page.locator("#profilePicker button.profile-choice", { hasText: "Ana" })).toHaveCount(1);
+  expect(await page.evaluate((k) => localStorage.getItem(k), otherKey)).toBe(otherBefore);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("clavelocal.profile.v1")).username)).toBe("Renombrado");
+  await page.locator("#masterPassword").fill(passwordA);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Restaurado");
+  await expect(page.locator("#entryList")).not.toContainText("Correo A");
+});
+
+test("restaurar una copia cuyo nombre ya usa otro usuario conserva el nombre del índice y avisa", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#lockButton").click();
+  const backup = await makeBackup(page, "Ana", passwordA);
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Josua" }).click();
+  await restoreFromLock(page, backup, passwordA);
+  await expect(page.locator("#toast")).toContainText("ya lo usa otro usuario");
+  await expect(page.locator("#profilePicker button.profile-choice", { hasText: "Josua" })).toHaveCount(1);
+  await expect(page.locator("#profilePicker button.profile-choice", { hasText: "Ana" })).toHaveCount(1);
+});
+
+test("restaurar una copia sin perfil no rompe el índice", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#lockButton").click();
+  const backup = await page.evaluate(async (pass) => {
+    const { randomBytes, deriveKey, encryptVault } = await import("/vault.mjs");
+    const salt = randomBytes(16);
+    return JSON.stringify(await encryptVault(await deriveKey(pass, salt), { version: 1, entries: [] }, salt));
+  }, passwordA);
+  await page.locator("#profilePicker button.profile-choice", { hasText: "Josua" }).click();
+  await restoreFromLock(page, backup, passwordA);
+  await expect(page.locator("#authTitle")).toHaveText("Hola, Josua");
+  await expect(page.locator("#profilePicker button.profile-choice")).toHaveCount(2);
+});
+
+test("exportar y «copia anterior» usan la bóveda del usuario activo", async ({ page }) => {
+  await twoProfiles(page);
+  const otherKey = await otherVaultKey(page);
+  const mainRaw = await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1"));
+  await addEntry(page, "Segundo cambio");
+  const readDownload = async (trigger) => {
+    const download = page.waitForEvent("download");
+    await trigger();
+    const stream = await (await download).createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    return JSON.parse(Buffer.concat(chunks).toString());
+  };
+  const exported = await readDownload(() => page.locator("#exportButton").click());
+  expect(exported).toEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1"))));
+  expect(exported).not.toEqual(JSON.parse(await page.evaluate((k) => localStorage.getItem(k), otherKey)));
+  await page.locator("#lockButton").click();
+  await page.locator("#helpButton").click();
+  const previous = await readDownload(() => page.locator("#previousBackupButton").click());
+  expect(previous).toEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("clavelocal.vault.v1.previous"))));
+  expect(previous).toEqual(JSON.parse(mainRaw));
+  expect(previous).not.toEqual(exported);
+});
+
+test("un cambio en la bóveda de otro usuario desde otra pestaña no bloquea la sesión activa", async ({ page, context }) => {
+  await twoProfiles(page);
+  const otherKey = await otherVaultKey(page);
+  const second = await context.newPage();
+  await second.goto("/");
+  await second.evaluate((k) => localStorage.setItem(k, localStorage.getItem(k) + " "), otherKey);
+  await page.waitForTimeout(500);
+  await expect(page.locator("#vaultView")).toBeVisible();
+  await expect(page.locator("#entryList")).toContainText("Correo A");
+});
+
+test("índice dañado en localStorage: la app arranca y ambos usuarios aparecen hasta desbloquear", async ({ page }) => {
+  await twoProfiles(page);
+  await page.locator("#lockButton").click();
+  const otherKey = await otherVaultKey(page);
+  await page.evaluate(() => localStorage.setItem("clavelocal.profiles.v1", "{no es json"));
+  await page.reload();
+  const choices = page.locator("#profilePicker button.profile-choice");
+  await expect(choices).toHaveCount(2);
+  await expect(choices.filter({ hasText: "Josua" })).toHaveCount(1);
+  await expect(choices.filter({ hasText: /Perfil \d/ })).toHaveCount(1);
+  await choices.filter({ hasText: /Perfil \d/ }).click();
+  await page.locator("#masterPassword").fill(passwordB);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#vaultGreeting")).toHaveText("Hola, Ana");
+  await page.locator("#lockButton").click();
+  await expect(page.locator("#profilePicker button.profile-choice", { hasText: "Ana" })).toHaveCount(1);
+  expect(otherKey).toBeTruthy();
+});

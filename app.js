@@ -1189,9 +1189,10 @@ async function confirmImport(event) {
       clearLastExport();
     }, target);
     if (generation !== session || target !== store) return;
-    if (pid === MAIN_ID) cacheProfile(localStorage, opened.vault.profile);
-    syncProfileName(opened.vault.profile);
-    lockVault("Copia verificada y restaurada. Abre tu bóveda.");
+    // A backup without a profile keeps the name already known for this user.
+    if (pid === MAIN_ID && opened.vault.profile) cacheProfile(localStorage, opened.vault.profile);
+    const renamed = syncProfileName(opened.vault.profile, pid);
+    lockVault(renamed ? "Copia verificada y restaurada. Abre tu bóveda." : "Copia restaurada. El nombre de la copia ya lo usa otro usuario, así que conservamos el nombre actual. Abre tu bóveda.");
   } catch {
     $("#importError").textContent = "No se pudo verificar o guardar la copia. Revisa su clave y el espacio disponible. La bóveda actual no fue reemplazada.";
   } finally { busy = false; $("#importPassword").value = ""; }
@@ -1207,14 +1208,20 @@ function renderProfile() {
 }
 
 // Keeps the index name equal to the name stored in the authenticated vault.
-function syncProfileName(profile) {
-  if (!profile) return;
+// Returns false only when the name collides with another user's (the index name is kept).
+function syncProfileName(profile, id = state.profileId) {
+  if (!profile) return true;
   try {
     // Skip the write when the index already agrees: it would fire storage events in other windows.
-    if (loadProfiles(localStorage).profiles.find((p) => p.id === state.profileId)?.name === profile.username) return;
-    renameProfile(localStorage, state.profileId, profile.username);
+    if (loadProfiles(localStorage).profiles.find((p) => p.id === id)?.name === profile.username) return true;
+    renameProfile(localStorage, id, profile.username);
   }
-  catch { /* A duplicate or missing index entry never blocks the vault. */ }
+  catch {
+    // A duplicate or missing index entry never blocks the vault; report a duplicate to the caller.
+    try { return !loadProfiles(localStorage).profiles.some((p) => p.id !== id && p.name.toLocaleLowerCase("es") === profile.username.toLocaleLowerCase("es")); }
+    catch { return true; }
+  }
+  return true;
 }
 
 function showProfileDialog() {
