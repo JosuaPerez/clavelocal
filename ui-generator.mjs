@@ -10,7 +10,7 @@ function unbiasedIndex(max) {
   return buffer[0] % max;
 }
 
-function secureShuffle(items) {
+export function secureShuffle(items) {
   for (let i = items.length - 1; i > 0; i -= 1) {
     const j = unbiasedIndex(i + 1);
     [items[i], items[j]] = [items[j], items[i]];

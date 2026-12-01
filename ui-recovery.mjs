@@ -4,6 +4,7 @@ import { formatRecoveryKey, generateRecoveryBytes, normalizeRecoveryKey } from "
 import { ctx, state, $, activeKeys, withStorageLock } from "./ui-context.mjs";
 import { confirmAction, showToast } from "./ui-dialogs.mjs";
 import { copySecret } from "./ui-entries.mjs";
+import { secureShuffle } from "./ui-generator.mjs";
 import { downloadEnvelope, updateExportReminder } from "./ui-backup.mjs";
 
 const V1_BACKUP_MS = 90 * 24 * 60 * 60 * 1000;
@@ -74,18 +75,13 @@ export function showRecovery() {
 async function verifiedPassword() {
   const password = $("#recoveryPassword").value;
   if (!password) throw new Error("Escribe tu clave maestra.");
-  const current = ctx.store.currentEnvelope();
-  try { await openEnvelope(password, current); }
+  try { await openEnvelope(password, ctx.store.currentEnvelope()); }
   catch { throw new Error("No se pudo verificar la clave maestra."); }
-  return { password, current };
+  return password;
 }
 
-const pickGroups = () => {
-  const [a, b] = crypto.getRandomValues(new Uint8Array(2));
-  const first = a % 8;
-  const second = (first + 1 + (b % 7)) % 8;
-  return [Math.min(first, second), Math.max(first, second)];
-};
+// Two distinct four-character groups (the ninth is the single check character), chosen without bias.
+const pickGroups = () => secureShuffle([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 2).sort((a, b) => a - b);
 
 export async function prepareRecovery(event) {
   event?.preventDefault();
@@ -95,7 +91,7 @@ export async function prepareRecovery(event) {
   const generation = ctx.session;
   const target = ctx.store;
   try {
-    const { password, current } = await verifiedPassword();
+    const password = await verifiedPassword();
     const bytes = generateRecoveryBytes();
     let text, created;
     try {
@@ -104,7 +100,7 @@ export async function prepareRecovery(event) {
       created = await createV2(state.vault, password, bytes);
     } finally { bytes.fill(0); }
     if (generation !== ctx.session || target !== ctx.store || !$("#recoveryDialog").open) return;
-    pending = { ...created, text, groups: pickGroups(), previousV1: current.format === FORMAT_V1 ? current : null, generation, target };
+    pending = { ...created, text, groups: pickGroups(), generation, target };
     $("#recoveryPassword").value = "";
     $("#recoveryKeyText").textContent = text;
     $("#recoveryKeyFor").textContent = `${state.vault.profile?.username ?? "Usuario"} · ${new Date().toLocaleDateString("es")}`;
@@ -148,8 +144,12 @@ export async function commitRecovery() {
     await withStorageLock(() => {
       if (job.generation !== ctx.session || job.target !== ctx.store || !state.key) throw new Error("La bóveda se bloqueó. Vuelve a abrirla e inténtalo de nuevo.");
       const keys = activeKeys();
-      // The v1 copy is written first: if that fails nothing has changed yet.
-      if (job.previousV1) localStorage.setItem(keys.v1Backup, JSON.stringify({ format: V1_BACKUP_FORMAT, savedAt: new Date().toISOString(), envelope: job.previousV1 }));
+      // The envelope about to be replaced, read under the lock. A v1 one is kept unrotated, written first:
+      // if that write fails nothing has changed yet. A changed vault makes commit() refuse below.
+      if (job.target.matchesCurrent()) {
+        const replaced = validateEnvelope(JSON.parse(localStorage.getItem(job.target.storageKey)));
+        if (replaced.format === FORMAT_V1) localStorage.setItem(keys.v1Backup, JSON.stringify({ format: V1_BACKUP_FORMAT, savedAt: new Date().toISOString(), envelope: replaced }));
+      }
       job.target.commit(job.envelope);
       state.keys = job.keys;
       state.key = job.keys.key;
@@ -174,8 +174,7 @@ export async function disableRecovery() {
   const target = ctx.store;
   let created;
   try {
-    const { password } = await verifiedPassword();
-    created = await createV2(state.vault, password);
+    created = await createV2(state.vault, await verifiedPassword());
   } catch (error) {
     $("#recoveryError").textContent = error.message;
     return;
