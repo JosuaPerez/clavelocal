@@ -8,6 +8,7 @@ import { VaultStore } from "./vault.mjs";
 import { clearLastExport } from "./ui-backup.mjs";
 import { state, $, elements, getStoredVault, withStorageLock, ctx } from "./ui-context.mjs";
 import { showProfileDialog } from "./ui-profiles.mjs";
+import { updateForgotButton } from "./ui-forgot.mjs";
 import { selectProfile, activeProfileName, registerNewProfile, unlockUi } from "./ui-session.mjs";
 
 let authReadable = false;
@@ -76,11 +77,12 @@ function showDeleteButton(visible) {
 }
 
 export function configureAuth() {
-  let exists;
+  let exists, stored = null;
   renderProfilePicker();
-  try { exists = state.adding ? false : Boolean(getStoredVault()); }
+  try { stored = state.adding ? null : getStoredVault(); exists = Boolean(stored); }
   catch {
     authReadable = false;
+    updateForgotButton(null);
     // The identity shown must be the selected user's, never the previous one.
     const unreadableName = activeProfileName();
     $("#authUsernameGroup").hidden = true;
@@ -101,6 +103,7 @@ export function configureAuth() {
     return;
   }
   authReadable = true;
+  updateForgotButton(stored);
   showDeleteButton(exists);
   $("#addProfileButton").hidden = state.adding || state.demo || !exists || document.documentElement.dataset.mode === "demo";
   const name = exists ? activeProfileName() : null;

@@ -20,6 +20,7 @@ import { showSettings, saveSettings, updateChangeKeyPolicy, resetChangeKeyDialog
 import { lockPolicy, selectProfile, lockVault, resetInactivityTimer, startDemo, dropStaleProfile } from "./ui-session.mjs";
 import { setupUpdater } from "./ui-updater.mjs";
 import { bindRecoveryEvents } from "./ui-recovery.mjs";
+import { bindForgotEvents } from "./ui-forgot.mjs";
 
 function bindEvents() {
   $("#settingsButton").addEventListener("click", showSettings);
@@ -68,6 +69,7 @@ function bindEvents() {
   $("#deleteProfileDialog").addEventListener("close", () => { $("#deleteProfileConfirmName").value = ""; $("#deleteProfileError").textContent = ""; $("#deleteProfileConfirm").disabled = true; delete $("#deleteProfileDialog").dataset.expectedName; delete $("#deleteProfileDialog").dataset.expectedId; });
   setupUpdater();
   bindRecoveryEvents();
+  bindForgotEvents();
   $("#csvImportButton").addEventListener("click", () => chooseImportFile("other"));
   $("#csvForm").addEventListener("submit", confirmCsv);
   $("#csvDialog").addEventListener("close", () => {

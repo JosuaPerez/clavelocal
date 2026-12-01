@@ -13,6 +13,7 @@ import { resetImports } from "./ui-import.mjs";
 import { renderProfile } from "./ui-profiles.mjs";
 import { resetChangeKeyDialog, resetRekeyRecovery } from "./ui-security.mjs";
 import { pruneV1Backup, resetRecovery } from "./ui-recovery.mjs";
+import { resetForgot } from "./ui-forgot.mjs";
 
 export const lockPolicy = createLockPolicy({ lock: (message) => lockVault(message) });
 
@@ -89,6 +90,8 @@ export function lockVault(message = "Bóveda bloqueada") {
   resetChangeKeyDialog();
   $("#recoveryDialog").close();
   resetRecovery();
+  $("#forgotDialog").close();
+  resetForgot();
   resetRekeyRecovery();
   elements.entryForm.reset();
   resetAuthForm();
