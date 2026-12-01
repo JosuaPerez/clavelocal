@@ -7,6 +7,7 @@ ClaveLocal es una aplicación local. **No recopila, transmite ni almacena datos 
 ## Qué datos se guardan y dónde
 
 - Tu bóveda (entradas, perfil y ajustes) se cifra en tu equipo con AES-256-GCM y una clave derivada de tu clave maestra (PBKDF2-SHA-256, 600.000 iteraciones). Se guarda en el almacenamiento local del navegador o de la aplicación de escritorio, bajo tu usuario de Windows.
+- Cada usuario local tiene su propia bóveda en una clave de almacenamiento distinta (`clavelocal.vault.v1` para el original y `clavelocal.vault.v1.<id>` para los añadidos). Una lista local de usuarios, `clavelocal.profiles.v1`, guarda sus nombres en claro para mostrarlos antes de desbloquear; cualquiera con acceso a tu usuario de Windows o a tu navegador puede verlos. Nada de esto sale del equipo.
 - Tu clave maestra no se guarda ni se envía a ningún sitio. Si la olvidas, no podemos recuperarla.
 - Las copias que exportas son archivos cifrados que tú guardas donde decidas.
 

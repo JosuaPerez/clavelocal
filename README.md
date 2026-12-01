@@ -12,6 +12,7 @@ ClaveLocal nace de una idea sencilla: una herramienta de contraseñas debería s
 ## Funciones actuales
 
 - Perfil local: usuario y clave maestra al crear; bienvenida personalizada y solo clave al volver. Edición desde **Mi perfil**.
+- Varios usuarios en el mismo equipo, cada uno con su bóveda y su clave maestra, con selector al abrir la app.
 - Generador de contraseñas basado en `crypto.getRandomValues`.
 - Bóveda cifrada con AES-256-GCM.
 - Derivación de clave con PBKDF2-SHA-256 y 600.000 iteraciones; migración de bóvedas antiguas después de autenticarlas.

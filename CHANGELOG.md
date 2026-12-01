@@ -4,6 +4,14 @@ Todos los cambios importantes se documentarán aquí siguiendo un esquema inspir
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-11-30
+
+- Varios usuarios en el mismo equipo: cada uno con su bóveda, su clave maestra y su sesión. La pantalla de acceso tiene un selector, con «Añadir usuario» y «Cambiar de usuario».
+- Desde «Mi perfil» se puede renombrar el usuario y eliminarlo escribiendo su nombre para confirmar; también se puede eliminar sin desbloquearlo. Al eliminar el último se vuelve al primer acceso.
+- Copias, restauración, recordatorio de exportación y primeros pasos actúan sobre el usuario activo.
+- Si la lista de usuarios se daña, se reconstruye con nombres provisionales a partir de las bóvedas existentes.
+- La bóveda actual se abre sin migración como primer usuario. El formato `clavelocal-v1` y el cifrado no cambian. La clave de recuperación llegará en 0.8.0.
+
 ## [0.6.3] - 2026-11-28
 
 - Favoritas: el corazón se rellena, la fila se destaca, el botón indica su estado (`aria-pressed`) y un aviso confirma «añadida/quitada de favoritas».

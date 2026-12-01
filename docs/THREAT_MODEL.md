@@ -75,6 +75,12 @@ El instalador no tiene todavía firma de identidad de Windows. Los hashes de rel
 
 Desde 0.3.1 el perfil canónico está dentro del cifrado. El nombre se replica en un cache visible solo para el saludo previo al desbloqueo, con información explícita al usuario. Ese dato puede ser leído o alterado por quien tenga acceso al almacenamiento local; no autentica, no cambia la derivación de clave y se corrige desde la bóveda después de un desbloqueo válido. Windows Hello y passkeys no están activos. Detalles en [LOCAL_PROFILE.md](LOCAL_PROFILE.md).
 
+## Varios usuarios locales
+
+Desde 0.7.0 cada usuario es una bóveda independiente: clave maestra, sal y clave derivada propias, y una sesión desbloqueada a la vez; al cambiar de usuario se bloquea la anterior. No existe ningún secreto compartido entre usuarios, de modo que conocer la clave de uno no ayuda a abrir otro.
+
+Límites: los nombres de usuario se guardan en claro en `clavelocal.profiles.v1` y son visibles en este equipo antes de desbloquear. Quien tenga acceso al equipo puede eliminar la bóveda de un usuario, igual que borrando los datos del navegador; la confirmación escribiendo el nombre evita borrados accidentales, no protege contra un atacante local. Un índice manipulado no puede apuntar a claves ajenas porque la clave de almacenamiento se deriva del id. El aislamiento es entre bóvedas cifradas del mismo navegador o aplicación; no separa usuarios de Windows ni protege frente a malware con acceso a la sesión. Detalles en [LOCAL_PROFILE.md](LOCAL_PROFILE.md).
+
 ## CSV
 
 Los CSV se procesan en memoria dentro del equipo. Se exige una bóveda abierta y se valida cada registro antes de cifrar el conjunto. Las filas se añaden; no sustituyen entradas existentes. La vista previa no muestra contraseñas. Se detectan duplicados exactos, se avisan las filas inválidas y el usuario confirma antes de persistir. Al cancelar o bloquear se eliminan referencias y controles de la importación. No se garantiza borrar físicamente la memoria del runtime; el archivo original sin cifrar permanece en su ubicación y debe gestionarlo el propietario. No se evalúan fórmulas ni HTML del CSV.
