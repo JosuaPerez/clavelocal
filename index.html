@@ -83,6 +83,7 @@
           <div class="profile-actions">
             <button class="text-button" id="addProfileButton" type="button" hidden>Añadir usuario</button>
             <button class="text-button" id="cancelAddProfile" type="button" hidden>Cancelar</button>
+            <button class="text-button" id="forgotKeyButton" type="button" hidden>Olvidé mi clave</button>
             <button class="text-button danger-text" id="deleteProfileButton" type="button" hidden>Eliminar este usuario</button>
           </div>
           <p class="microcopy" id="profileLimitNote" role="status" hidden>Puedes tener hasta 10 usuarios.</p>
@@ -140,6 +141,7 @@
               <button class="secondary-button" id="rekeyExport" type="button">Descargar copia cifrada nueva</button>
               <button class="secondary-button" id="rekeyDeletePrevious" type="button" disabled>Eliminar la copia anterior local</button>
             </div>
+            <p id="rekeyRecoveryNote" hidden></p>
             <p id="rekeyRecoveryStatus" role="status"></p>
           </section>
           <section class="first-steps" id="firstSteps" aria-labelledby="firstStepsTitle" hidden>
@@ -316,6 +318,29 @@
           <input id="recoveryCheckB" type="text" autocomplete="off" spellcheck="false" maxlength="4" required>
           <p class="form-error" id="recoveryConfirmError" role="alert"></p>
           <div class="dialog-actions"><button id="recoveryBack" class="secondary-button" type="button">Volver a verla</button><button id="recoveryConfirm" class="primary-button" type="button">Activar</button></div>
+        </section>
+      </form>
+    </dialog>
+
+    <dialog id="forgotDialog" class="app-dialog recovery-dialog" aria-labelledby="forgotTitle">
+      <form id="forgotForm" novalidate>
+        <h2 id="forgotTitle" tabindex="-1">Recuperar el acceso</h2>
+        <section id="forgotStepKey">
+          <p>Escribe tu clave de recuperación. Después elegirás una clave maestra nueva; la bóveda no se abre hasta entonces.</p>
+          <label for="forgotKey">Clave de recuperación</label>
+          <input id="forgotKey" class="recovery-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-…" required>
+          <p class="form-error" id="forgotKeyError" role="alert"></p>
+          <div class="dialog-actions"><button id="forgotCancel" class="secondary-button" type="button">Cancelar</button><button id="forgotKeySubmit" class="primary-button" type="submit">Continuar</button></div>
+        </section>
+        <section id="forgotStepNew" hidden>
+          <p>Clave de recuperación correcta. Elige una clave maestra nueva. La clave de recuperación que acabas de usar dejará de servir para esta bóveda.</p>
+          <label for="forgotNewKey">Clave maestra nueva</label>
+          <input id="forgotNewKey" type="password" autocomplete="new-password" minlength="12" aria-describedby="forgotAssessment">
+          <p class="microcopy" id="forgotAssessment" aria-live="polite"></p>
+          <label for="forgotConfirmKey">Confirma la clave nueva</label>
+          <input id="forgotConfirmKey" type="password" autocomplete="new-password">
+          <p class="form-error" id="forgotNewError" role="alert"></p>
+          <div class="dialog-actions"><button id="forgotNewCancel" class="secondary-button" type="button">Cancelar</button><button id="forgotNewSubmit" class="primary-button" type="button">Guardar y abrir</button></div>
         </section>
       </form>
     </dialog>

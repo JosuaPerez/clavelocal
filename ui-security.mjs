@@ -93,11 +93,7 @@ export async function saveChangeKey(event) {
     if (!isUnlocked()) return;
     dialog.close();
     resetChangeKeyDialog();
-    $("#rekeyRecoveryStatus").textContent = "";
-    $("#rekeyRecovery").hidden = false;
-    updateExportReminder();
-    $("#rekeyDeletePrevious").disabled = rekeyPrevious === null;
-    $("#rekeyRecoveryTitle").focus();
+    showRekeyRecovery(rekeyPrevious);
     showToast("Clave maestra cambiada.");
   } catch (error) {
     if (!isUnlocked()) return;
@@ -132,9 +128,23 @@ export async function deleteRekeyBackup() {
 }
 
 // Hides the post-rekey panel and forgets the previous copy it offered to delete.
+// Shows the post-rekey panel; also used after opening with the recovery key, with an extra note.
+export function showRekeyRecovery(previous, note = "") {
+  rekeyPrevious = previous;
+  $("#rekeyRecoveryStatus").textContent = "";
+  $("#rekeyRecoveryNote").textContent = note;
+  $("#rekeyRecoveryNote").hidden = !note;
+  $("#rekeyRecovery").hidden = false;
+  updateExportReminder();
+  $("#rekeyDeletePrevious").disabled = rekeyPrevious === null;
+  $("#rekeyRecoveryTitle").focus();
+}
+
 export function resetRekeyRecovery() {
   rekeyPrevious = null;
   $("#rekeyRecovery").hidden = true;
   $("#rekeyDeletePrevious").disabled = true;
   $("#rekeyRecoveryStatus").textContent = "";
+  $("#rekeyRecoveryNote").textContent = "";
+  $("#rekeyRecoveryNote").hidden = true;
 }

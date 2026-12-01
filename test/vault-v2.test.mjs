@@ -148,3 +148,17 @@ test("openSession abre v2 sin escribir y rekeySession solo reenvuelve", async ()
   assert.deepEqual((await openWithRecovery(recovery, saved)).vault, vault);
   await assert.rejects(rekeySession(store, { current: "otra-clave-ficticia-distinta", next: password, vault }), /No se pudo verificar/);
 });
+
+test("tras recuperar, la bóveda rotada abre con la clave nueva y no con la de recuperación usada", async () => {
+  const recovery = generateRecoveryBytes();
+  const { envelope: before } = await createV2(vault, password, recovery);
+  const { vault: recovered } = await openWithRecovery(recovery, before);
+  const { envelope: after } = await createV2(recovered, next);
+  assert.deepEqual((await openEnvelope(next, after)).vault, vault);
+  assert.equal(envelopeHasRecovery(after), false);
+  await assert.rejects(openWithRecovery(recovery, after));
+  await assert.rejects(openEnvelope(password, after));
+  assert.notEqual(after.cipher.data, before.cipher.data);
+  // The replaced envelope (kept as `.previous`) still opens with the key that was used.
+  assert.deepEqual((await openWithRecovery(recovery, before)).vault, vault);
+});

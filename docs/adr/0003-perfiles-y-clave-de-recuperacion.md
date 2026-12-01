@@ -1,6 +1,6 @@
 # ADR 0003 · Varios perfiles locales y clave de recuperación
 
-**Estado:** entrega 1 (perfiles) implementada en 0.7.0; entrega 2 (clave de recuperación y cambio de formato) pendiente, prevista para 0.8.0. La entrega 1 no cambia el formato `clavelocal-v1` ni el cifrado. Una diferencia respecto al diseño: el índice guarda solo `{id, name}` y la clave de almacenamiento se deriva del id.
+**Estado:** entrega 1 (perfiles) implementada en 0.7.0; entrega 2 (clave de recuperación y formato `v2`) implementada para 0.8.0, pendiente de la revisión de seguridad independiente antes de publicar. La entrega 1 no cambia el formato `clavelocal-v1` ni el cifrado. Una diferencia respecto al diseño: el índice guarda solo `{id, name}` y la clave de almacenamiento se deriva del id.
 
 ## Intención
 

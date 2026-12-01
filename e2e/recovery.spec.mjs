@@ -139,3 +139,93 @@ test("bloquear con la clave a la vista la olvida y no guarda nada", async ({ pag
   expect(await read(page)).toBe(before);
   expect(await read(page, `${vaultKey}.v1-backup`)).toBeNull();
 });
+
+test("olvidé mi clave: la clave de recuperación abre, obliga a fijar una clave nueva y deja de servir", async ({ page }) => {
+  await create(page);
+  await page.locator("#lockButton").click();
+  await expect(page.locator("#forgotKeyButton")).toBeHidden();
+  await page.locator("#masterPassword").fill(password);
+  await page.locator("#authSubmit").click();
+  const text = await activate(page);
+  const before = await read(page);
+  await page.locator("#lockButton").click();
+  await expect(page.locator("#forgotKeyButton")).toBeVisible();
+
+  await page.locator("#forgotKeyButton").click();
+  await page.locator("#forgotKey").fill(text.slice(0, -1) + (text.at(-1) === "0" ? "1" : "0"));
+  await page.locator("#forgotKeySubmit").click();
+  await expect(page.locator("#forgotKeyError")).toContainText("no está bien escrita");
+  const other = await page.evaluate(async () => {
+    const { formatRecoveryKey, generateRecoveryBytes } = await import("/recovery-key.mjs");
+    return formatRecoveryKey(generateRecoveryBytes());
+  });
+  await page.locator("#forgotKey").fill(other);
+  await page.locator("#forgotKeySubmit").click();
+  await expect(page.locator("#forgotKeyError")).toContainText("No se pudo abrir");
+  await expect(page.locator("#forgotStepNew")).toBeHidden();
+
+  // Closing after a correct key opens nothing and writes nothing.
+  await page.locator("#forgotKey").fill(text.toLowerCase().replace(/-/g, " "));
+  await page.locator("#forgotKeySubmit").click();
+  await expect(page.locator("#forgotStepNew")).toBeVisible();
+  await page.locator("#forgotNewCancel").click();
+  await expect(page.locator("#vaultView")).toBeHidden();
+  expect(await read(page)).toBe(before);
+
+  await page.locator("#forgotKeyButton").click();
+  await page.locator("#forgotKey").fill(text);
+  await page.locator("#forgotKeySubmit").click();
+  await expect(page.locator("#forgotStepNew")).toBeVisible();
+  await page.locator("#forgotNewKey").fill("passwordpassword");
+  await page.locator("#forgotConfirmKey").fill("passwordpassword");
+  await page.locator("#forgotNewSubmit").click();
+  await expect(page.locator("#forgotNewError")).not.toBeEmpty();
+  const fresh = "faro-nube-camino-ficticio-nuevo";
+  await page.locator("#forgotNewKey").fill(fresh);
+  await page.locator("#forgotConfirmKey").fill("otra-cosa-distinta");
+  await page.locator("#forgotNewSubmit").click();
+  await expect(page.locator("#forgotNewError")).toContainText("no coinciden");
+  await page.locator("#forgotConfirmKey").fill(fresh);
+  await page.locator("#forgotNewSubmit").click();
+
+  await expect(page.locator("#vaultView")).toBeVisible();
+  await expect(page.locator("#entryList")).toContainText("Sitio de prueba");
+  await expect(page.locator("#confirmDialog")).toBeVisible();
+  await page.locator("#confirmCancel").click();
+  await expect(page.locator("#rekeyRecovery")).toBeVisible();
+  await expect(page.locator("#rekeyRecoveryNote")).toContainText("clave de recuperación que acabas de usar");
+  await expect(page.locator("#rekeyDeletePrevious")).toBeEnabled();
+
+  const after = JSON.parse(await read(page));
+  expect(after.wraps.map((w) => w.type)).toEqual(["master"]);
+  expect((await openEnvelope(fresh, after)).vault.entries).toHaveLength(1);
+  await expect(openEnvelope(password, after)).rejects.toThrow();
+  await expect(openWithRecovery(await parseRecoveryKey(text), after)).rejects.toThrow();
+  expect(await read(page, `${vaultKey}.previous`)).toBe(before);
+
+  await page.locator("#lockButton").click();
+  await expect(page.locator("#forgotKeyButton")).toBeHidden();
+  await page.locator("#masterPassword").fill(fresh);
+  await page.locator("#authSubmit").click();
+  await expect(page.locator("#entryList")).toContainText("Sitio de prueba");
+});
+
+test("tras recuperar se puede generar otra clave al momento", async ({ page }) => {
+  await create(page);
+  const text = await activate(page);
+  await page.locator("#lockButton").click();
+  await page.locator("#forgotKeyButton").click();
+  await page.locator("#forgotKey").fill(text);
+  await page.locator("#forgotKeySubmit").click();
+  const fresh = "faro-nube-camino-ficticio-nuevo";
+  await page.locator("#forgotNewKey").fill(fresh);
+  await page.locator("#forgotConfirmKey").fill(fresh);
+  await page.locator("#forgotNewSubmit").click();
+  await page.locator("#confirmOk").click();
+  await expect(page.locator("#recoveryDialog")).toBeVisible();
+  await page.locator("#recoveryPassword").fill(fresh);
+  await page.locator("#recoveryGenerate").click();
+  await expect(page.locator("#recoveryStepShow")).toBeVisible();
+  const second = (await page.locator("#recoveryKeyText").textContent()).trim();
+  expect(second).not.toBe(text);
+});
