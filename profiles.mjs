@@ -42,16 +42,36 @@ function validateIndex(value) {
   return { profiles, lastId: last };
 }
 
-function rebuildIndex(storage) {
-  const profiles = [];
-  if (storage.getItem(STORAGE_KEY) !== null) profiles.push({ id: MAIN_ID, name: readCachedProfile(storage)?.username ?? "Perfil 1" });
+// Ids of the vaults actually stored: the legacy key is main, the rest match the 8-hex pattern.
+// `.previous` copies never count as a user on their own.
+function storedVaultIds(storage) {
   const ids = [];
   for (let i = 0; i < storage.length; i++) {
     const match = VAULT_KEY_PATTERN.exec(storage.key(i) ?? "");
     if (match && !ids.includes(match[1])) ids.push(match[1]);
   }
-  for (const id of ids.sort()) if (profiles.length < MAX_PROFILES) profiles.push({ id, name: `Perfil ${profiles.length + 1}` });
-  return { profiles, lastId: null };
+  ids.sort();
+  if (storage.getItem(STORAGE_KEY) !== null) ids.unshift(MAIN_ID);
+  return ids;
+}
+
+const nameTaken = (profiles, name) => profiles.some((p) => p.name.toLowerCase() === name.toLowerCase());
+
+function placeholderName(profiles) {
+  for (let n = profiles.length + 1; ; n++) if (!nameTaken(profiles, `Perfil ${n}`)) return `Perfil ${n}`;
+}
+
+// Adds every stored vault the index lacks, so a lost or altered index never hides a user.
+// Deleting a user removes its vault keys before rewriting the index, so this never revives it.
+function mergeStoredVaults(storage, index) {
+  for (const id of storedVaultIds(storage)) {
+    if (index.profiles.length >= MAX_PROFILES) break;
+    if (index.profiles.some((p) => p.id === id)) continue;
+    let name = id === MAIN_ID ? validName(readCachedProfile(storage)?.username) : null;
+    if (name && nameTaken(index.profiles, name)) name = null;
+    index.profiles.push({ id, name: name ?? placeholderName(index.profiles) });
+  }
+  return index;
 }
 
 function persist(storage, index) {
@@ -65,11 +85,7 @@ export function loadProfiles(storage) {
     raw = storage.getItem(PROFILES_KEY);
     if (raw !== null) index = validateIndex(JSON.parse(raw));
   } catch { index = null; }
-  // An empty but valid index next to existing vaults would orphan them: rebuild too.
-  if (!index || index.profiles.length === 0) {
-    const rebuilt = rebuildIndex(storage);
-    if (!index || rebuilt.profiles.length > 0) index = rebuilt;
-  }
+  index = mergeStoredVaults(storage, index ?? { profiles: [], lastId: null });
   // A fresh install with nothing to index leaves the storage untouched.
   if (raw === null && index.profiles.length === 0) return index;
   const serialized = JSON.stringify({ version: 1, last: index.lastId, profiles: index.profiles });

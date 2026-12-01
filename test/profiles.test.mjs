@@ -179,3 +179,74 @@ test("loadProfiles no reescribe un índice que ya está en formato canónico", (
   loadProfiles(storage);
   assert.equal(writes, 0);
 });
+
+test("una bóveda main recreada fuera del índice vuelve a aparecer con su nombre cacheado", () => {
+  // 0.7.0 borró main y quedó Ana; 0.6.x recreó la bóveda antigua sin tocar el índice.
+  const storage = memoryStorage({
+    [PROFILES_KEY]: JSON.stringify({ version: 1, last: ID, profiles: [{ id: ID, name: "Ana" }] }),
+    [`clavelocal.vault.v1.${ID}`]: "{}",
+    "clavelocal.vault.v1": "{}",
+    [PROFILE_KEY]: JSON.stringify({ version: 1, username: "Josua" })
+  });
+  const index = loadProfiles(storage);
+  assert.deepEqual(index.profiles, [{ id: ID, name: "Ana" }, { id: MAIN_ID, name: "Josua" }]);
+  assert.equal(index.lastId, ID);
+  assert.deepEqual(JSON.parse(storage.values.get(PROFILES_KEY)).profiles.map((p) => p.id), [ID, MAIN_ID]);
+});
+
+test("una escritura perdida del índice entre pestañas no oculta a un usuario con bóveda", () => {
+  const storage = memoryStorage();
+  addProfile(storage, "Josua");
+  storage.setItem("clavelocal.vault.v1", "{}");
+  const ana = addProfile(storage, "Ana");
+  storage.setItem(profileKeys(ana.id).vault, "{}");
+  // La otra pestaña reescribe el índice que leyó antes de que existiera Ana.
+  storage.setItem(PROFILES_KEY, JSON.stringify({ version: 1, last: "main", profiles: [{ id: "main", name: "Josua" }] }));
+  assert.deepEqual(loadProfiles(storage).profiles.map((p) => p.id), [MAIN_ID, ana.id]);
+  assert.equal(loadProfiles(storage).profiles[1].name, "Perfil 2");
+  renameProfile(storage, ana.id, "Ana");
+  assert.deepEqual(loadProfiles(storage).profiles, [{ id: MAIN_ID, name: "Josua" }, { id: ana.id, name: "Ana" }]);
+});
+
+test("un índice válido pero alterado recupera las bóvedas que falten sin repetir nombres", () => {
+  const other = "0f0f0f0f";
+  const storage = memoryStorage({
+    [PROFILES_KEY]: JSON.stringify({ version: 1, last: null, profiles: [{ id: ID, name: "Perfil 1" }] }),
+    "clavelocal.vault.v1": "{}",
+    [PROFILE_KEY]: JSON.stringify({ version: 1, username: "perfil 1" }),
+    [`clavelocal.vault.v1.${ID}`]: "{}",
+    [`clavelocal.vault.v1.${other}`]: "{}",
+    "clavelocal.vault.v1.12345678.previous": "{}"
+  });
+  const index = loadProfiles(storage);
+  assert.deepEqual(index.profiles, [{ id: ID, name: "Perfil 1" }, { id: MAIN_ID, name: "Perfil 2" }, { id: other, name: "Perfil 3" }]);
+  assert.equal(index.profiles.some((p) => p.id === "12345678"), false);
+});
+
+test("la fusión respeta el límite de usuarios", () => {
+  const profiles = [];
+  const initial = {};
+  for (let i = 0; i < MAX_PROFILES; i++) {
+    const id = `0000000${i}`;
+    profiles.push({ id, name: `Usuario ${i}` });
+    initial[`clavelocal.vault.v1.${id}`] = "{}";
+  }
+  initial[PROFILES_KEY] = JSON.stringify({ version: 1, last: null, profiles });
+  initial["clavelocal.vault.v1.ffffffff"] = "{}";
+  const index = loadProfiles(memoryStorage(initial));
+  assert.equal(index.profiles.length, MAX_PROFILES);
+  assert.equal(index.profiles.some((p) => p.id === "ffffffff"), false);
+});
+
+test("borrar un usuario no lo resucita en la siguiente carga", () => {
+  const storage = memoryStorage();
+  addProfile(storage, "Josua");
+  storage.setItem("clavelocal.vault.v1", "{}");
+  const ana = addProfile(storage, "Ana");
+  storage.setItem(profileKeys(ana.id).vault, "{}");
+  storage.setItem(profileKeys(ana.id).previous, "{}");
+  removeProfile(storage, ana.id);
+  assert.deepEqual(loadProfiles(storage).profiles.map((p) => p.id), [MAIN_ID]);
+  removeProfile(storage, MAIN_ID);
+  assert.deepEqual(loadProfiles(storage).profiles, []);
+});

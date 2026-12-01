@@ -9,7 +9,7 @@ Todos los cambios importantes se documentarán aquí siguiendo un esquema inspir
 - Varios usuarios en el mismo equipo: cada uno con su bóveda, su clave maestra y su sesión. La pantalla de acceso tiene un selector, con «Añadir usuario» y «Cambiar de usuario».
 - Desde «Mi perfil» se puede renombrar el usuario y eliminarlo escribiendo su nombre para confirmar; también se puede eliminar sin desbloquearlo. Al eliminar el último se vuelve al primer acceso.
 - Copias, restauración, recordatorio de exportación y primeros pasos actúan sobre el usuario activo.
-- Si la lista de usuarios se daña, se reconstruye con nombres provisionales a partir de las bóvedas existentes.
+- La lista de usuarios se completa siempre con las bóvedas guardadas: si se daña, se pierde un cambio entre pestañas o falta un usuario (por ejemplo, tras volver a 0.6.x), las bóvedas que no aparecen se añaden de nuevo (hasta 10). El usuario original recupera su nombre cacheado si lo hay; los demás aparecen con un nombre provisional («Perfil N»).
 - La bóveda actual se abre sin migración como primer usuario. El formato `clavelocal-v1` y el cifrado no cambian. La clave de recuperación llegará en 0.8.0.
 
 ## [0.6.3] - 2026-11-28

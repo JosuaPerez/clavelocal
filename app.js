@@ -331,7 +331,11 @@ async function handleAuth(event) {
       $("#vaultNotice").textContent = opened.warning;
       $("#vaultNotice").hidden = !opened.warning;
     }, store);
-    if (generation !== session || !state.key) return;
+    if (generation !== session || !state.key) {
+      // The new user exists now; leave add mode so the screen shows it instead of «Añade un usuario».
+      if (added && state.adding) { state.adding = false; configureAuth(); }
+      return;
+    }
     state.adding = false;
     resetAuthForm();
     unlockUi();
