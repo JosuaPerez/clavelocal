@@ -1,6 +1,6 @@
 # Política de privacidad de ClaveLocal
 
-Última actualización: 2026-11-29.
+Última actualización: 2026-11-30.
 
 ClaveLocal es una aplicación local. **No recopila, transmite ni almacena datos personales en servidores del proyecto.** No hay cuentas, analítica, telemetría, anuncios ni rastreadores.
 

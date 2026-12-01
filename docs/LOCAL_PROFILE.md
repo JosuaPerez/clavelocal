@@ -12,7 +12,7 @@ Un mismo equipo puede tener varios usuarios, cada uno con su propia bóveda, su 
 
 - La bóveda original sigue en `clavelocal.vault.v1` y pasa a ser el usuario `main`; no hay migración. Los demás usuarios se guardan en `clavelocal.vault.v1.<8 hex>`.
 - El índice `clavelocal.profiles.v1` guarda `{id, name}` de cada usuario **en claro**: los nombres de usuario se ven en este equipo antes de desbloquear. La clave de almacenamiento se deriva del id, nunca del índice. Si el índice se daña, se reconstruye a partir de las bóvedas presentes con nombres provisionales.
-- Cada usuario tiene su copia anterior, su fecha de exportación, sus indicadores de primeros pasos y su nombre recordado. Exportar y restaurar actúan siempre sobre el usuario activo.
+- Cada usuario tiene su copia anterior, su fecha de exportación, sus indicadores de primeros pasos. El nombre para el saludo antes de desbloquear sale del índice en claro; el cache `clavelocal.profile.v1` es solo del usuario original (`main`). Exportar y restaurar actúan siempre sobre el usuario activo.
 - Siguen cifrados, por usuario, las entradas, los ajustes y el perfil canónico. No se comparte ninguna clave ni secreto entre usuarios.
 - No hay clave de recuperación en esta versión; está prevista para 0.8.0 (ADR 0003). Quien olvide su clave maestra sigue sin poder recuperar esa bóveda.
 
