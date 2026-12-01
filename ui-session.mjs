@@ -66,8 +66,7 @@ export function unlockUi() {
 export function lockVault(message = "Bóveda bloqueada") {
   ctx.session += 1;
   state.key = null;
-  state.salt = null;
-  state.iterations = null;
+  state.keys = null;
   $("#vaultNotice").textContent = "";
   $("#vaultNotice").hidden = true;
   $("#backupReminder").hidden = true;

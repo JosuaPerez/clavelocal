@@ -83,10 +83,9 @@ export async function saveChangeKey(event) {
     await withStorageLock(() => rekeySession(target, {
       current, next, vault: state.vault,
       isCurrent: () => isUnlocked() && dialog.open,
-      onCommit: ({ key, salt, iterations, previous }) => {
-        state.key = key;
-        state.salt = salt;
-        state.iterations = iterations;
+      onCommit: ({ keys, previous }) => {
+        state.keys = keys;
+        state.key = keys.key;
         rekeyPrevious = previous;
         clearLastExport();
       },

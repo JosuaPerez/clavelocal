@@ -3,7 +3,7 @@ import { parseCsv, planCsvImport } from "./csv.mjs";
 import { SOURCE_LABELS, detectCsvSource, isBitwardenExport, planBitwardenExport } from "./importers.mjs";
 import { cacheProfile } from "./profile.mjs";
 import { MAIN_ID, loadProfiles } from "./profiles.mjs";
-import { MAX_FILE_BYTES, randomBytes, deriveKey, encryptVault, openVault, validateEnvelope } from "./vault.mjs";
+import { FORMAT_V2, MAX_FILE_BYTES, randomBytes, deriveKey, encryptVault, envelopeHasRecovery, openEnvelope, validateEnvelope } from "./vault.mjs";
 import { clearLastExport } from "./ui-backup.mjs";
 import { state, $, $$, elements, withStorageLock, persistVault, ctx } from "./ui-context.mjs";
 import { confirmAction, showToast } from "./ui-dialogs.mjs";
@@ -152,6 +152,14 @@ export async function confirmCsv(event) {
   } catch (error) { $("#csvError").textContent = error.message; $("#confirmCsv").disabled = false; }
 }
 
+// Restoring can switch the recovery key on or off for this user; say so before replacing.
+function recoveryNotice(target, imported) {
+  let current = false;
+  try { current = envelopeHasRecovery(JSON.parse(localStorage.getItem(target.storageKey))); } catch { /* No readable vault: nothing to lose. */ }
+  if (envelopeHasRecovery(imported)) return " La copia trae su propia clave de recuperación: servirá la que se guardó con ella.";
+  return current ? " La copia no tiene clave de recuperación: la de este usuario dejará de servir." : "";
+}
+
 export async function confirmImport(event) {
   event.preventDefault();
   if (ctx.busy || !pendingImport) return;
@@ -162,12 +170,16 @@ export async function confirmImport(event) {
   const pid = state.profileId;
   try {
     const password = $("#importPassword").value;
-    const opened = await openVault(password, imported);
-    const salt = randomBytes(16);
-    const key = await deriveKey(password, salt);
-    const migrated = await encryptVault(key, opened.vault, salt);
+    const opened = await openEnvelope(password, imported);
+    // A v2 copy is kept as it is: it brings its own master and recovery wraps. A v1 copy gets a fresh salt.
+    let migrated = imported;
+    if (imported.format !== FORMAT_V2) {
+      const salt = randomBytes(16);
+      const key = await deriveKey(password, salt);
+      migrated = await encryptVault(key, opened.vault, salt);
+    }
     if (ctx.session !== generation || pendingImport !== imported) return;
-    if (!(await confirmAction({ title: "Reemplazar la bóveda", message: `Copia verificada con ${opened.vault.entries.length} entradas. Conservaremos una copia cifrada anterior cuando exista.`, confirmText: "Reemplazar bóveda", danger: true }))) return;
+    if (!(await confirmAction({ title: "Reemplazar la bóveda", message: `Copia verificada con ${opened.vault.entries.length} entradas. Conservaremos una copia cifrada anterior cuando exista.${recoveryNotice(target, imported)}`, confirmText: "Reemplazar bóveda", danger: true }))) return;
     await withStorageLock(() => {
       if (ctx.session !== generation || target !== ctx.store) throw new Error("Operación cancelada");
       target.commit(migrated);

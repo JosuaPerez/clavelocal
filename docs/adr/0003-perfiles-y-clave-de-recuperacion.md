@@ -96,6 +96,16 @@ Tras la revisión de un lector independiente, estas son mis decisiones; revísal
 4. **Rotación de la clave de datos:** al usar la clave de recuperación se rota; al cambiar la clave maestra solo se reenvuelve.
 5. **Nombres tras reconstruir el índice:** nombre provisional hasta desbloquear.
 
+## Decisiones de implementación (entrega 2)
+
+Tomadas al construir; no cambian el diseño anterior.
+
+- **Sobre `v2`:** `{format, cipher: {name, iv, data}, wraps: [...]}`. Cada envoltura es `{type, kdf, iv, data}`: `master` con PBKDF2-SHA256 (600.000 iteraciones, salt de 16 bytes) y `recovery` con HKDF-SHA256 (salt de 16 bytes, `info` `clavelocal:v2:recovery`). AAD: `clavelocal:v2` para los datos y `clavelocal:v2:wrap:<tipo>` para cada envoltura, de modo que una envoltura no sirve con otra etiqueta. La validación es estricta (campos exactos, una sola `master`, como mucho una `recovery`, tamaños fijos) y se hace antes de derivar ninguna clave; el tamaño total se comprueba antes de decodificar.
+- **Clave de datos en memoria:** la sesión solo conserva una `CryptoKey` no extraíble. Los bytes de la clave de datos existen únicamente dentro de las funciones que envuelven o desenvuelven y se ponen a cero al terminar. Por eso **activar, regenerar o desactivar la recuperación piden la clave maestra**.
+- **Clave de recuperación:** 20 bytes en base32 de Crockford (sin I, L, O ni U) en grupos de cuatro, más un carácter de verificación tomado de SHA-256 de los bytes. Al escribirla se aceptan minúsculas, espacios y las confusiones O/0 e I/L/1. El carácter de verificación solo detecta errores de tecleo y no dice nada de ninguna bóveda.
+- **Bóvedas nuevas:** se crean en `v1`, igual que en 0.7.0, hasta que el usuario activa la recuperación (la migración nunca es automática).
+- **Restaurar:** una copia `v2` se guarda tal cual, con sus propias envolturas; una `v1` se recifra con salt nuevo como hasta ahora. El diálogo avisa si la copia trae su propia clave de recuperación o si la del usuario dejará de servir.
+
 ## Riesgos y cómo se tratan
 
 | Riesgo | Tratamiento |
