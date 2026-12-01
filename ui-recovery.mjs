@@ -146,11 +146,24 @@ export async function commitRecovery() {
       const keys = activeKeys();
       // The envelope about to be replaced, read under the lock. A v1 one is kept unrotated, written first:
       // if that write fails nothing has changed yet. A changed vault makes commit() refuse below.
+      const earlierBackup = localStorage.getItem(keys.v1Backup);
+      let wroteBackup = false;
       if (job.target.matchesCurrent()) {
         const replaced = validateEnvelope(JSON.parse(localStorage.getItem(job.target.storageKey)));
-        if (replaced.format === FORMAT_V1) localStorage.setItem(keys.v1Backup, JSON.stringify({ format: V1_BACKUP_FORMAT, savedAt: new Date().toISOString(), envelope: replaced }));
+        if (replaced.format === FORMAT_V1) {
+          localStorage.setItem(keys.v1Backup, JSON.stringify({ format: V1_BACKUP_FORMAT, savedAt: new Date().toISOString(), envelope: replaced }));
+          wroteBackup = true;
+        }
       }
-      job.target.commit(job.envelope);
+      try { job.target.commit(job.envelope); }
+      catch (error) {
+        // The vault stays v1: do not leave a "previous format" copy that describes a migration that never happened.
+        if (wroteBackup) {
+          try { if (earlierBackup === null) localStorage.removeItem(keys.v1Backup); else localStorage.setItem(keys.v1Backup, earlierBackup); }
+          catch { /* The slot is still a valid v1 copy of this vault; it expires on its own. */ }
+        }
+        throw error;
+      }
       state.keys = job.keys;
       state.key = job.keys.key;
       // Earlier exports cannot be opened with the new recovery key: ask for a fresh copy.
@@ -202,10 +215,12 @@ export function copyRecoveryKey() {
   if (pending) void copySecret(pending.text);
 }
 
+// The print-only sheet stays selected until the print job is done: some engines return from print() early.
 export function printRecoveryKey() {
   if (!pending) return;
   document.body.classList.add("print-recovery");
-  try { window.print(); } finally { document.body.classList.remove("print-recovery"); }
+  window.addEventListener("afterprint", () => document.body.classList.remove("print-recovery"), { once: true });
+  window.print();
 }
 
 export function downloadV1Backup() {
