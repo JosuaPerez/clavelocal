@@ -74,6 +74,8 @@ test("bloquear con salud abierta cierra el diálogo y borra la lista", async ({ 
 test("la demo no ofrece salud de la bóveda", async ({ page }) => {
   await page.goto("http://127.0.0.1:4174/");
   await page.getByRole("link", { name: "Probar demo" }).click();
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+
   await page.locator("#demoButton").click();
   await expect(page.locator("#entryList")).toContainText("Correo de ejemplo");
   await expect(page.locator("#healthButton")).toBeDisabled();

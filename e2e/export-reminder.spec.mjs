@@ -42,6 +42,8 @@ test("el recordatorio vence tras 30 días y una descarga actual registra solo la
 
 test("la demo no muestra el recordatorio ni escribe una fecha", async ({ page }) => {
   await page.goto("/");
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+
   await page.locator("#demoButton").click();
   await expect(page.locator("#vaultView")).toBeVisible();
   await expect(page.locator("#backupReminder")).toBeHidden();

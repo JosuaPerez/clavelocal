@@ -16,6 +16,8 @@ export function profileKeys(id) {
   return {
     vault: `${STORAGE_KEY}${suffix}`,
     previous: `${STORAGE_KEY}${suffix}.previous`,
+    // The last v1 envelope, kept unrotated when the recovery key moves the vault to v2.
+    v1Backup: `${STORAGE_KEY}${suffix}.v1-backup`,
     lastExport: `clavelocal.last-export.v1${suffix}`,
     lockReviewed: `clavelocal.first-steps.lock.v1${suffix}`,
     healthReviewed: `clavelocal.first-steps.health.v1${suffix}`,

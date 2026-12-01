@@ -10,6 +10,8 @@ test("demo pública aislada y enlace coherente con el canal de actualización", 
   await page.getByRole("link", { name: "Probar demo" }).click();
   await expect(page.locator("#authForm")).toBeHidden();
   await expect(page.locator("#restoreButton")).toBeHidden();
+  await page.locator("html[data-ready]").waitFor({ state: "attached" });
+
   await page.locator("#demoButton").click();
   await expect(page.locator("#entryList")).toContainText("Correo de ejemplo");
   await expect(page.locator("#newEntryButton")).toBeDisabled();
