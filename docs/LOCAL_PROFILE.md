@@ -4,7 +4,17 @@
 
 Cada bóveda tiene un perfil local con nombre de usuario. Al crearla se eligen nombre y clave maestra; al volver a abrir la app aparece **Hola, nombre** y se pide únicamente la clave. No se mantiene una sesión descifrada al cerrar ni se guarda la clave maestra.
 
-Las bóvedas anteriores siguen abriéndose con su clave de siempre. Después del primer desbloqueo se invita a elegir un nombre. La personalización no reemplaza entradas ni cambia la clave maestra. El botón **Mi perfil** permite renombrar el perfil mientras la bóveda está abierta. No hay cuentas en servidores ni múltiples bóvedas seleccionables por nombre en esta versión.
+Las bóvedas anteriores siguen abriéndose con su clave de siempre. Después del primer desbloqueo se invita a elegir un nombre. La personalización no reemplaza entradas ni cambia la clave maestra. El botón **Mi perfil** permite renombrar el perfil mientras la bóveda está abierta. No hay cuentas en servidores. Desde 0.7.0 puede haber varios usuarios locales (véase más abajo).
+
+## Varios usuarios en el mismo equipo (desde 0.7.0)
+
+Un mismo equipo puede tener varios usuarios, cada uno con su propia bóveda, su clave maestra y su sal. La pantalla de acceso muestra un selector; **Añadir usuario** crea otro y **Cambiar de usuario** bloquea la sesión y vuelve al selector. En **Mi perfil** se renombra el usuario activo, y se puede eliminar un usuario escribiendo su nombre para confirmar (también sin desbloquearlo). Si se elimina el último, la app vuelve al primer acceso. El número de usuarios tiene un límite visible en la pantalla.
+
+- La bóveda original sigue en `clavelocal.vault.v1` y pasa a ser el usuario `main`; no hay migración. Los demás usuarios se guardan en `clavelocal.vault.v1.<8 hex>`.
+- El índice `clavelocal.profiles.v1` guarda `{id, name}` de cada usuario **en claro**: los nombres de usuario se ven en este equipo antes de desbloquear. La clave de almacenamiento se deriva del id, nunca del índice. Al leerlo, el índice se completa con las bóvedas guardadas que no figuren en él (por ejemplo, si se dañó, si dos pestañas lo escribieron a la vez o si 0.6.x recreó la bóveda original), hasta el máximo de 10: el usuario original (`main`) recupera su nombre cacheado si lo hay y los demás aparecen como «Perfil N». Eliminar un usuario borra primero sus claves y después el índice, así que un usuario eliminado no reaparece.
+- Cada usuario tiene su copia anterior, su fecha de exportación, sus indicadores de primeros pasos. El nombre para el saludo antes de desbloquear sale del índice en claro; el cache `clavelocal.profile.v1` es solo del usuario original (`main`). Exportar y restaurar actúan siempre sobre el usuario activo.
+- Siguen cifrados, por usuario, las entradas, los ajustes y el perfil canónico. No se comparte ninguna clave ni secreto entre usuarios.
+- No hay clave de recuperación en esta versión; está prevista para 0.8.0 (ADR 0003). Quien olvide su clave maestra sigue sin poder recuperar esa bóveda.
 
 ## Datos y privacidad
 

@@ -81,3 +81,29 @@ test("restaurar una bóveda corrupta conserva la copia anterior válida", async 
   store.commit(envelope);
   assert.equal(memory.getItem(`${STORAGE_KEY}.previous`), backup);
 });
+
+test("dos VaultStore con claves distintas no se pisan ni comparten copia anterior", async () => {
+  const shared = storage();
+  const other = "clavelocal.vault.v1.abcd1234";
+  const a = new VaultStore(shared);
+  const b = new VaultStore(shared, other);
+  assert.equal(b.storageKey, other);
+  a.read(); b.read();
+  a.commit(await encrypted());
+  const mainRaw = shared.getItem("clavelocal.vault.v1");
+  b.commit(await encrypted());
+  b.commit(await encrypted());
+  assert.equal(shared.getItem("clavelocal.vault.v1"), mainRaw);
+  assert.notEqual(shared.getItem(other), null);
+  assert.notEqual(shared.getItem(`${other}.previous`), null);
+  assert.equal(shared.getItem("clavelocal.vault.v1.previous"), null);
+});
+test("VaultStore sin segundo argumento usa la clave histórica", async () => {
+  const s = storage();
+  const store = new VaultStore(s);
+  assert.equal(store.storageKey, STORAGE_KEY);
+  assert.equal(STORAGE_KEY, "clavelocal.vault.v1");
+  store.read();
+  store.commit(await encrypted());
+  assert.notEqual(s.getItem("clavelocal.vault.v1"), null);
+});

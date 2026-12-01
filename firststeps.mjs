@@ -1,3 +1,4 @@
+// Keys of the "main" profile (legacy, unsuffixed). app.js derives per-profile keys with profileKeys() in profiles.mjs.
 export const LOCK_REVIEWED_KEY = "clavelocal.first-steps.lock.v1";
 export const HEALTH_REVIEWED_KEY = "clavelocal.first-steps.health.v1";
 export const DISMISSED_KEY = "clavelocal.first-steps.dismissed.v1";

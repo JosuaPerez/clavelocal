@@ -1,6 +1,6 @@
 "use strict";
 
-import { STORAGE_KEY, MAX_FILE_BYTES, VaultStore, randomBytes, deriveKey, encryptVault, openVault, validateEnvelope } from "./vault.mjs";
+import { MAX_FILE_BYTES, VaultStore, randomBytes, deriveKey, encryptVault, openVault, validateEnvelope } from "./vault.mjs";
 import { parseCsv, planCsvImport } from "./csv.mjs";
 import { SOURCE_LABELS, detectCsvSource, isBitwardenExport, planBitwardenExport } from "./importers.mjs";
 import { PROFILE_KEY, normalizeUsername, readCachedProfile, cacheProfile } from "./profile.mjs";
@@ -12,11 +12,12 @@ import { analyzeVault } from "./health.mjs";
 import { generatePassphrase, passphraseEntropyBits } from "./passphrase.mjs";
 import { passphraseWords } from "./wordlist-es.mjs";
 import { APP_VERSION } from "./version.mjs";
-import { firstSteps, LOCK_REVIEWED_KEY, HEALTH_REVIEWED_KEY, DISMISSED_KEY } from "./firststeps.mjs";
+import { firstSteps } from "./firststeps.mjs";
+import { DuplicateNameError, PROFILES_KEY, MAIN_ID, MAX_PROFILES, profileKeys, loadProfiles, addProfile, renameProfile, removeProfile, setLastProfile } from "./profiles.mjs";
 const PAGE_SIZE = 10;
-const LAST_EXPORT_KEY = "clavelocal.last-export.v1";
 const EXPORT_REMINDER_MS = 30 * 24 * 60 * 60 * 1000;
-const store = new VaultStore(localStorage);
+// The active profile decides which vault and which per-profile flags the app touches.
+let store = new VaultStore(localStorage, profileKeys(MAIN_ID).vault);
 let pendingImport = null;
 let busy = false;
 let session = 0;
@@ -29,6 +30,8 @@ let authReadable = false;
 let rekeyPrevious = null;
 
 const state = {
+  profileId: MAIN_ID,
+  adding: false,
   key: null,
   vault: { version: 1, entries: [] },
   filter: "all",
@@ -58,42 +61,159 @@ const elements = {
   generatorStrengthLabel: $("#generatorStrengthLabel"), toast: $("#toast"), importFile: $("#importFile"),
 };
 
+function activeKeys() {
+  return profileKeys(state.profileId);
+}
+
+// Refuses while an operation is in flight; otherwise locks first so a session never outlives its vault.
+function selectProfile(id) {
+  const keys = profileKeys(id);
+  if (busy) return false;
+  if (state.key || state.demo) lockVault();
+  store = new VaultStore(localStorage, keys.vault);
+  state.profileId = id;
+  state.adding = false;
+  try { if (loadProfiles(localStorage).profiles.some((p) => p.id === id)) setLastProfile(localStorage, id); }
+  catch { /* Remembering the last profile is best effort. */ }
+  configureAuth();
+  return true;
+}
+
+// The greeting of the main profile keeps using the legacy cache; other profiles use the index.
+function activeProfileName() {
+  if (state.profileId === MAIN_ID) return readCachedProfile(localStorage)?.username ?? null;
+  try { return loadProfiles(localStorage).profiles.find((p) => p.id === state.profileId)?.name ?? null; }
+  catch { return null; }
+}
+
+// Called once a brand new vault exists. Never adopts a vault that was already there.
+function registerNewProfile(username) {
+  try {
+    const { profiles } = loadProfiles(localStorage);
+    if (profiles.some((p) => p.id === state.profileId)) renameProfile(localStorage, state.profileId, username);
+    else if (profiles.length === 0 && state.profileId === MAIN_ID) addProfile(localStorage, username);
+    setLastProfile(localStorage, state.profileId);
+  } catch { /* The index is rebuilt from the vaults on the next load. */ }
+}
+
 function getStoredVault() {
   return store.read();
 }
 
-async function withStorageLock(operation) {
+async function withStorageLock(operation, target = store) {
   if (!navigator.locks) throw new Error("Este navegador no permite guardar de forma segura. Utiliza una versión actual de Edge, Chrome o Firefox.");
-  return navigator.locks.request(STORAGE_KEY, operation);
+  return navigator.locks.request(target.storageKey, operation);
 }
 
 async function persistVault(next) {
   if (!state.key || busy) throw new Error("Hay otra operación en curso o la bóveda está bloqueada.");
   busy = true;
   const generation = session;
+  const target = store;
   try {
     const encrypted = await encryptVault(state.key, next, state.salt, state.iterations);
     await withStorageLock(() => {
-      if (generation !== session || !state.key) throw new Error("La bóveda se bloqueó antes de guardar. Vuelve a abrirla.");
-      store.commit(encrypted);
-    });
+      if (generation !== session || !state.key || target !== store) throw new Error("La bóveda se bloqueó antes de guardar. Vuelve a abrirla.");
+      target.commit(encrypted);
+    }, target);
     if (generation !== session || !state.key) throw new Error("La bóveda se bloqueó durante el guardado. Vuelve a abrirla para comprobar los cambios.");
     state.vault = next;
   } finally { busy = false; }
 }
 
+function initials(name) {
+  return Array.from(name).slice(0, 2).join("").toLocaleUpperCase("es");
+}
+
+// One native button per user; the list stays hidden until there is a choice to make.
+function renderProfilePicker() {
+  const picker = $("#profilePicker");
+  let profiles = [];
+  try { profiles = loadProfiles(localStorage).profiles; } catch { /* Without an index there is nothing to choose. */ }
+  picker.replaceChildren(...profiles.map((profile) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "profile-choice";
+    button.dataset.profileId = profile.id;
+    button.setAttribute("aria-pressed", String(profile.id === state.profileId));
+    const avatar = document.createElement("span");
+    avatar.className = "profile-choice-initials";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = initials(profile.name);
+    const label = document.createElement("span");
+    label.className = "profile-choice-name";
+    label.textContent = profile.name;
+    button.append(avatar, label);
+    return button;
+  }));
+  picker.hidden = state.adding || profiles.length < 2;
+  const atLimit = profiles.length >= MAX_PROFILES;
+  $("#addProfileButton").disabled = atLimit;
+  $("#profileLimitNote").hidden = !atLimit;
+  $("#cancelAddProfile").hidden = !state.adding;
+}
+
+function chooseProfile(id) {
+  if (id === state.profileId || !selectProfile(id)) return;
+  resetAuthForm();
+  elements.authError.textContent = "";
+  configureAuth();
+  elements.masterPassword.focus();
+}
+
+function startAddProfile() {
+  if (busy || state.adding) return;
+  state.adding = true;
+  resetAuthForm();
+  elements.authError.textContent = "";
+  configureAuth();
+  $("#authUsername").focus();
+}
+
+function cancelAddProfile() {
+  if (busy || !state.adding) return;
+  state.adding = false;
+  resetAuthForm();
+  elements.authError.textContent = "";
+  configureAuth();
+  elements.masterPassword.focus();
+}
+
+// Deleting is offered for the selected user whether or not its vault can be read.
+function showDeleteButton(visible) {
+  $("#deleteProfileButton").hidden = !visible || state.adding || state.demo || document.documentElement.dataset.mode === "demo";
+}
+
 function configureAuth() {
   let exists;
-  try { exists = Boolean(getStoredVault()); }
+  renderProfilePicker();
+  try { exists = state.adding ? false : Boolean(getStoredVault()); }
   catch {
     authReadable = false;
+    // The identity shown must be the selected user's, never the previous one.
+    const unreadableName = activeProfileName();
+    $("#authUsernameGroup").hidden = true;
+    $("#authUsername").required = false;
+    elements.confirmGroup.classList.add("hidden");
+    elements.confirmPassword.required = false;
+    $("#addProfileButton").hidden = true;
+    showDeleteButton(true);
+    $("#profileAvatar").hidden = !unreadableName;
+    $("#profileAvatar").textContent = unreadableName ? initials(unreadableName) : "";
+    $("#authLockIcon").hidden = Boolean(unreadableName);
+    elements.authKicker.textContent = "Bienvenido de nuevo";
+    elements.authTitle.textContent = unreadableName ? `Hola, ${unreadableName}` : "Abre tu bóveda";
+    elements.authDescription.textContent = "Esta bóveda no se puede abrir ahora.";
     $("#masterPolicy").hidden = true;
     elements.authError.textContent = "No se puede leer la bóveda. Conservamos los datos: abre Ayuda para restaurar una copia válida o revisa el almacenamiento del navegador.";
     elements.authSubmit.disabled = true;
     return;
   }
   authReadable = true;
-  const profile = exists ? readCachedProfile(localStorage) : null;
+  showDeleteButton(exists);
+  $("#addProfileButton").hidden = state.adding || state.demo || !exists || document.documentElement.dataset.mode === "demo";
+  const name = exists ? activeProfileName() : null;
+  const profile = name ? { username: name } : null;
   $("#authUsernameGroup").hidden = exists;
   $("#authUsername").required = !exists;
   $("#profileAvatar").hidden = !profile;
@@ -102,11 +222,11 @@ function configureAuth() {
   elements.confirmGroup.classList.toggle("hidden", exists);
   elements.confirmPassword.required = !exists;
   elements.masterPassword.autocomplete = exists ? "current-password" : "new-password";
-  elements.authKicker.textContent = exists ? "Bienvenido de nuevo" : "Primer acceso";
-  elements.authTitle.textContent = exists ? (profile ? `Hola, ${profile.username}` : "Abre tu bóveda") : "Crea tu perfil";
+  elements.authKicker.textContent = exists ? "Bienvenido de nuevo" : (state.adding ? "Nuevo usuario" : "Primer acceso");
+  elements.authTitle.textContent = exists ? (profile ? `Hola, ${profile.username}` : "Abre tu bóveda") : (state.adding ? "Añade un usuario" : "Crea tu perfil");
   elements.authDescription.textContent = exists
     ? "Introduce tu clave maestra para descifrar tus contraseñas."
-    : "Elige tu usuario y una clave maestra para crear tu bóveda local.";
+    : (state.adding ? "Cada usuario tiene su propia clave maestra y su propia bóveda." : "Elige tu usuario y una clave maestra para crear tu bóveda local.");
   elements.authSubmit.firstChild.textContent = exists ? "Entrar a mi bóveda " : "Crear perfil y bóveda ";
   updateAuthPolicy();
 }
@@ -178,6 +298,19 @@ async function handleAuth(event) {
     if (password !== elements.confirmPassword.value) { elements.authError.textContent = "Las claves no coinciden."; return; }
     if (!$("#suggestionAckLabel").hidden && !$("#suggestionAck").checked) { elements.authError.textContent = "Confirma que anotaste la frase antes de continuar."; return; }
   }
+  // A new user exists in the index before encrypting, so its id and storage key are known.
+  const previous = { store, profileId: state.profileId };
+  let added = null;
+  if (state.adding) {
+    try { added = addProfile(localStorage, username); }
+    catch (error) {
+      elements.authError.textContent = error.name === "Error" ? error.message : "No se pudo guardar el usuario. Revisa el espacio disponible del navegador.";
+      renderProfilePicker();
+      return;
+    }
+    store = new VaultStore(localStorage, profileKeys(added.id).vault);
+    state.profileId = added.id;
+  }
   busy = true;
   const generation = ++session;
   elements.authSubmit.disabled = true;
@@ -189,7 +322,7 @@ async function handleAuth(event) {
         creating = true;
         return { version: 1, entries: [], profile: { version: 1, username } };
       }, () => generation === session);
-      if (creating) clearLastExport();
+      if (creating) { clearLastExport(); registerNewProfile(username); }
       if (generation !== session) throw new Error("Operación cancelada");
       state.key = opened.key;
       state.salt = opened.salt;
@@ -197,14 +330,27 @@ async function handleAuth(event) {
       state.vault = opened.vault;
       $("#vaultNotice").textContent = opened.warning;
       $("#vaultNotice").hidden = !opened.warning;
-    });
-    if (generation !== session || !state.key) return;
+    }, store);
+    if (generation !== session || !state.key) {
+      // The new user exists now; leave add mode so the screen shows it instead of «Añade un usuario».
+      // Also clear the form so the just-typed master password or suggested phrase is not left on screen.
+      if (added && state.adding) { state.adding = false; resetAuthForm(); configureAuth(); }
+      return;
+    }
+    state.adding = false;
     resetAuthForm();
     unlockUi();
   } catch (error) {
     state.key = null;
     state.salt = null;
     state.iterations = null;
+    if (added) {
+      // Never leave an empty user behind; the other users are not touched.
+      try { removeProfile(localStorage, added.id); } catch { /* The index is rebuilt from the vaults on the next load. */ }
+      store = previous.store;
+      state.profileId = previous.profileId;
+      renderProfilePicker();
+    }
     elements.authError.textContent = error.name === "StorageWriteError" ? error.message : "No se pudo abrir o guardar la bóveda. Revisa la clave, la copia y el espacio disponible.";
   } finally {
     busy = false;
@@ -225,6 +371,7 @@ function unlockUi() {
   $("#settingsButton").disabled = state.demo;
   $("#changeKeyButton").disabled = state.demo;
   $("#healthButton").disabled = state.demo;
+  $("#switchUserButton").disabled = state.demo;
   updateExportReminder();
   lockPolicy.start(state.vault.settings || DEFAULT_SETTINGS, document.hidden);
 }
@@ -302,7 +449,7 @@ function showSettings() {
   $("#settingsError").textContent = "";
   $("#settingsDialog").showModal();
   $("#idleMinutes").focus();
-  setFlag(LOCK_REVIEWED_KEY);
+  setFlag(activeKeys().lockReviewed);
   renderFirstSteps();
 }
 
@@ -361,9 +508,10 @@ async function saveChangeKey(event) {
   $("#changeKeyFields").disabled = true;
   $("#saveChangeKey").disabled = true;
   const generation = session;
-  const isUnlocked = () => generation === session && Boolean(state.key);
+  const target = store;
+  const isUnlocked = () => generation === session && Boolean(state.key) && target === store;
   try {
-    await withStorageLock(() => rekeySession(store, {
+    await withStorageLock(() => rekeySession(target, {
       current, next, vault: state.vault,
       isCurrent: () => isUnlocked() && dialog.open,
       onCommit: ({ key, salt, iterations, previous }) => {
@@ -399,12 +547,13 @@ async function deleteRekeyBackup() {
   if (!state.key || busy || rekeyPrevious === null) return;
   const previous = rekeyPrevious;
   const generation = session;
+  const target = store;
   if (!(await confirmAction({ title: "Eliminar la copia anterior", message: "Es irreversible. Los archivos exportados fuera de ClaveLocal se conservan.", confirmText: "Eliminar copia local", danger: true }))) return;
   if (generation !== session || busy) return;
   try {
     await withStorageLock(() => {
-      if (generation !== session || !state.key || busy) return;
-      store.removePreviousBackup(previous);
+      if (generation !== session || !state.key || busy || target !== store) return;
+      target.removePreviousBackup(previous);
       rekeyPrevious = null;
       $("#rekeyDeletePrevious").disabled = true;
       $("#rekeyRecoveryStatus").textContent = "Copia anterior local eliminada.";
@@ -515,7 +664,7 @@ function showHealth() {
   selectHealthTab(HEALTH_TABS.find((tab) => counts[tab] > 0) || "Reused");
   $("#healthDialog").showModal();
   $("#healthTitle").focus();
-  setFlag(HEALTH_REVIEWED_KEY);
+  setFlag(activeKeys().healthReviewed);
   renderFirstSteps();
 }
 
@@ -791,7 +940,8 @@ async function copySecret(value) {
 }
 
 function clearLastExport() {
-  for (const key of [LAST_EXPORT_KEY, LOCK_REVIEWED_KEY, HEALTH_REVIEWED_KEY, DISMISSED_KEY]) {
+  const keys = activeKeys();
+  for (const key of [keys.lastExport, keys.lockReviewed, keys.healthReviewed, keys.dismissed]) {
     try { localStorage.removeItem(key); }
     catch { /* Reminder metadata is best effort. */ }
   }
@@ -815,11 +965,11 @@ const STEP_ACTIONS = {
 
 function renderFirstSteps() {
   const section = $("#firstSteps");
-  const hidden = !state.key || state.demo || readFlag(DISMISSED_KEY);
+  const hidden = !state.key || state.demo || readFlag(activeKeys().dismissed);
   const result = firstSteps({
     entryCount: state.vault?.entries?.length || 0,
-    lockReviewed: readFlag(LOCK_REVIEWED_KEY),
-    healthReviewed: readFlag(HEALTH_REVIEWED_KEY),
+    lockReviewed: readFlag(activeKeys().lockReviewed),
+    healthReviewed: readFlag(activeKeys().healthReviewed),
   });
   section.hidden = hidden || result.complete;
   if (section.hidden) return;
@@ -860,7 +1010,7 @@ function updateExportReminder() {
   if (!state.key || state.demo || !$("#rekeyRecovery").hidden) return;
   let recent = false;
   try {
-    const raw = localStorage.getItem(LAST_EXPORT_KEY);
+    const raw = localStorage.getItem(activeKeys().lastExport);
     const timestamp = Date.parse(raw);
     const age = Date.now() - timestamp;
     recent = age >= 0 && age < EXPORT_REMINDER_MS && new Date(timestamp).toISOString() === raw;
@@ -872,10 +1022,10 @@ function exportVault() {
   if (state.demo) { showToast("La demo no contiene una bóveda para exportar."); return; }
   if (!state.key || busy) return;
   try {
-    const stored = validateEnvelope(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    const stored = validateEnvelope(JSON.parse(localStorage.getItem(store.storageKey)));
     downloadEnvelope(stored);
   } catch { showToast("No se pudo solicitar la descarga de la copia cifrada."); return; }
-  try { localStorage.setItem(LAST_EXPORT_KEY, new Date().toISOString()); }
+  try { localStorage.setItem(activeKeys().lastExport, new Date().toISOString()); }
   catch { /* The requested download can still complete. */ }
   updateExportReminder();
 }
@@ -1028,6 +1178,8 @@ async function confirmImport(event) {
   busy = true;
   const generation = session;
   const imported = pendingImport;
+  const target = store;
+  const pid = state.profileId;
   try {
     const password = $("#importPassword").value;
     const opened = await openVault(password, imported);
@@ -1037,13 +1189,19 @@ async function confirmImport(event) {
     if (session !== generation || pendingImport !== imported) return;
     if (!(await confirmAction({ title: "Reemplazar la bóveda", message: `Copia verificada con ${opened.vault.entries.length} entradas. Conservaremos una copia cifrada anterior cuando exista.`, confirmText: "Reemplazar bóveda", danger: true }))) return;
     await withStorageLock(() => {
-      if (session !== generation) throw new Error("Operación cancelada");
-      store.commit(migrated);
+      if (session !== generation || target !== store) throw new Error("Operación cancelada");
+      target.commit(migrated);
       clearLastExport();
-    });
-    if (generation !== session) return;
-    cacheProfile(localStorage, opened.vault.profile);
-    lockVault("Copia verificada y restaurada. Abre tu bóveda.");
+    }, target);
+    if (generation !== session || target !== store) return;
+    // A backup without a profile keeps the name already known for this user.
+    const renamed = syncProfileName(opened.vault.profile, pid);
+    if (pid === MAIN_ID && opened.vault.profile) {
+      // On a collision the index name wins, so the cache never adopts the colliding one.
+      const kept = renamed ? opened.vault.profile : { version: 1, username: loadProfiles(localStorage).profiles.find((p) => p.id === pid)?.name };
+      if (kept.username) cacheProfile(localStorage, kept);
+    }
+    lockVault(renamed ? "Copia verificada y restaurada. Abre tu bóveda." : "Copia restaurada. El nombre de la copia ya lo usa otro usuario, así que conservamos el nombre actual. Abre tu bóveda.");
   } catch {
     $("#importError").textContent = "No se pudo verificar o guardar la copia. Revisa su clave y el espacio disponible. La bóveda actual no fue reemplazada.";
   } finally { busy = false; $("#importPassword").value = ""; }
@@ -1053,7 +1211,25 @@ function renderProfile() {
   const profile = state.vault.profile;
   $("#vaultGreeting").textContent = state.demo ? "Demo · datos ficticios" : profile ? `Hola, ${profile.username}` : "Tu espacio privado";
   $("#profileButton").disabled = state.demo;
-  if (!state.demo && !cacheProfile(localStorage, profile)) showToast("La bóveda está abierta, pero no pudimos recordar tu nombre en este equipo.");
+  if (state.demo) return;
+  if (state.profileId === MAIN_ID && !cacheProfile(localStorage, profile)) showToast("La bóveda está abierta, pero no pudimos recordar tu nombre en este equipo.");
+  syncProfileName(profile);
+}
+
+// Keeps the index name equal to the name stored in the authenticated vault.
+// Returns false only when the name collides with another user's (the index name is kept).
+function syncProfileName(profile, id = state.profileId) {
+  if (!profile) return true;
+  try {
+    // Skip the write when the index already agrees: it would fire storage events in other windows.
+    if (loadProfiles(localStorage).profiles.find((p) => p.id === id)?.name === profile.username) return true;
+    renameProfile(localStorage, id, profile.username);
+  }
+  catch (error) {
+    // A missing index entry never blocks the vault; only a duplicate name is reported.
+    return !(error instanceof DuplicateNameError);
+  }
+  return true;
 }
 
 function showProfileDialog() {
@@ -1066,11 +1242,80 @@ function showProfileDialog() {
   $("#profileUsername").focus();
 }
 
+// Another window may have deleted the selected user: never leave first-access open for a dead id.
+function dropStaleProfile() {
+  if (busy || state.adding) return false;
+  try {
+    const { profiles } = loadProfiles(localStorage);
+    if (profiles.some((p) => p.id === state.profileId) || store.read() !== null) return false;
+    if (state.profileId === MAIN_ID && profiles.length === 0) return false;
+    return selectProfile(profiles[0]?.id ?? MAIN_ID);
+  } catch { return false; }
+}
+
+function deleteProfileName() {
+  try { const found = loadProfiles(localStorage).profiles.find((p) => p.id === state.profileId); if (found) return found.name; } catch { /* Falls back to the cached name. */ }
+  return activeProfileName() ?? "";
+}
+
+function showDeleteProfileDialog() {
+  if (busy || state.demo || state.adding) return;
+  const name = deleteProfileName();
+  const open = Boolean(state.key);
+  $("#profileDialog").close();
+  $("#deleteProfileDialog").dataset.expectedName = name;
+  $("#deleteProfileDialog").dataset.expectedId = state.profileId;
+  $("#deleteProfileTitle").textContent = name ? `Eliminar a ${name}` : "Eliminar este usuario";
+  $("#deleteProfileMessage").textContent = `Se borrarán de este equipo la bóveda cifrada, la copia anterior y los ajustes de este usuario. No se puede deshacer y no podemos recuperar tu clave maestra.${open ? " Antes de continuar, exporta una copia cifrada si quieres conservar tus contraseñas." : ""} Los demás usuarios no se tocan.`;
+  $("#deleteProfileConfirmName").value = "";
+  $("#deleteProfileError").textContent = "";
+  $("#deleteProfileConfirm").disabled = true;
+  $("#deleteProfileDialog").showModal();
+  $("#deleteProfileConfirmName").focus();
+}
+
+function updateDeleteConfirm() {
+  const expected = $("#deleteProfileDialog").dataset.expectedName ?? "";
+  $("#deleteProfileConfirm").disabled = busy || !expected || $("#deleteProfileConfirmName").value !== expected;
+}
+
+async function confirmDeleteProfile(event) {
+  event.preventDefault();
+  const dialog = $("#deleteProfileDialog");
+  const expected = dialog.dataset.expectedName ?? "";
+  if (busy || !expected || $("#deleteProfileConfirmName").value !== expected) return;
+  const id = dialog.dataset.expectedId;
+  if (!id || id !== state.profileId) { dialog.close(); return; }
+  const keys = profileKeys(id);
+  // Lock first: it bumps the session so no in-flight save can recreate the vault.
+  if (state.key || state.demo) lockVault();
+  busy = true;
+  try {
+    await withStorageLock(() => removeProfile(localStorage, id), { storageKey: keys.vault });
+  } catch (error) {
+    busy = false;
+    $("#deleteProfileError").textContent = error?.message || "No se pudo eliminar el usuario.";
+    updateDeleteConfirm();
+    return;
+  }
+  busy = false;
+  dialog.close();
+  let next = MAIN_ID;
+  try { next = loadProfiles(localStorage).profiles[0]?.id ?? MAIN_ID; } catch { /* Falls back to first access. */ }
+  resetAuthForm();
+  elements.authError.textContent = "";
+  selectProfile(next);
+  showToast("Usuario eliminado.");
+  (elements.masterPassword.offsetParent !== null ? elements.masterPassword : $("#authUsername")).focus();
+}
+
 async function saveProfile(event) {
   event.preventDefault();
   if (!state.key || state.demo || busy) return;
   try {
     const profile = { version: 1, username: normalizeUsername($("#profileUsername").value) };
+    const clash = loadProfiles(localStorage).profiles.some((p) => p.id !== state.profileId && p.name.toLowerCase() === profile.username.toLowerCase());
+    if (clash) throw new Error("Ya existe un usuario con ese nombre.");
     await persistVault({ ...state.vault, profile });
     renderProfile();
     $("#profileDialog").close();
@@ -1081,6 +1326,7 @@ async function saveProfile(event) {
 
 function startDemo() {
   if (busy) return;
+  state.adding = false;
   state.demo = true;
   state.vault = { version: 1, entries: [
     { id: "demo-1", site: "Correo de ejemplo", username: "ana@example.invalid", category: "Personal", password: "Ejemplo-No-Es-Un-Secreto-123!", notes: "Datos ficticios", favorite: true, updatedAt: new Date().toISOString() },
@@ -1157,6 +1403,12 @@ function bindEvents() {
   $("#profileForm").addEventListener("submit", saveProfile);
   $("#cancelProfile").addEventListener("click", () => $("#profileDialog").close());
   $("#profileDialog").addEventListener("close", () => $("#profileForm").reset());
+  $("#profileDeleteButton").addEventListener("click", showDeleteProfileDialog);
+  $("#deleteProfileButton").addEventListener("click", showDeleteProfileDialog);
+  $("#deleteProfileConfirmName").addEventListener("input", updateDeleteConfirm);
+  $("#deleteProfileForm").addEventListener("submit", confirmDeleteProfile);
+  $("#deleteProfileCancel").addEventListener("click", () => $("#deleteProfileDialog").close());
+  $("#deleteProfileDialog").addEventListener("close", () => { $("#deleteProfileConfirmName").value = ""; $("#deleteProfileError").textContent = ""; $("#deleteProfileConfirm").disabled = true; delete $("#deleteProfileDialog").dataset.expectedName; delete $("#deleteProfileDialog").dataset.expectedId; });
   setupUpdater();
   $("#csvImportButton").addEventListener("click", () => { importIntent = "other"; elements.importFile.accept = ".csv,.json,text/csv,application/json"; elements.importFile.click(); });
   $("#csvForm").addEventListener("submit", confirmCsv);
@@ -1167,12 +1419,18 @@ function bindEvents() {
   $("#cancelCsv").addEventListener("click", () => { $("#csvDialog").close(); clearCsv(); });
   $("#previousBackupButton").addEventListener("click", () => {
     try {
-      const raw = localStorage.getItem(`${STORAGE_KEY}.previous`);
+      const raw = localStorage.getItem(store.backupKey);
       if (!raw) { showToast("Todavía no existe una copia anterior."); return; }
       downloadEnvelope(validateEnvelope(JSON.parse(raw)), "anterior");
     } catch { showToast("No se puede leer la copia anterior."); }
   });
   $("#demoButton").addEventListener("click", startDemo);
+  $("#profilePicker").addEventListener("click", (event) => {
+    const button = event.target.closest("button.profile-choice");
+    if (button) chooseProfile(button.dataset.profileId);
+  });
+  $("#addProfileButton").addEventListener("click", startAddProfile);
+  $("#cancelAddProfile").addEventListener("click", cancelAddProfile);
   $("#restoreButton").addEventListener("click", () => { $("#helpDialog").close(); importIntent = "restore"; elements.importFile.accept = ".json,application/json"; elements.importFile.click(); });
   $("#importForm").addEventListener("submit", confirmImport);
   $("#cancelImport").addEventListener("click", () => { pendingImport = null; $("#importForm").reset(); $("#importDialog").close(); });
@@ -1180,9 +1438,11 @@ function bindEvents() {
   elements.entryDialog.addEventListener("close", () => elements.entryForm.reset());
   elements.generatorDialog.addEventListener("close", () => { elements.generatedPassword.textContent = ""; });
   window.addEventListener("storage", (event) => {
-    if (event.key === STORAGE_KEY || event.key === null) lockVault("La bóveda cambió en otra ventana. Vuelve a abrirla.");
-    else if (event.key === PROFILE_KEY && !state.key && !state.demo) configureAuth();
-    else if (event.key === LAST_EXPORT_KEY) updateExportReminder();
+    if (event.key === store.storageKey || event.key === null) lockVault("La bóveda cambió en otra ventana. Vuelve a abrirla.");
+    else if ((event.key === PROFILE_KEY || event.key === PROFILES_KEY) && !state.key && !state.demo) {
+      if (!dropStaleProfile()) configureAuth();
+    }
+    else if (event.key === activeKeys().lastExport) updateExportReminder();
   });
   elements.authForm.addEventListener("submit", handleAuth);
   elements.masterPassword.addEventListener("input", () => { clearSuggestion(); updateAuthPolicy(); });
@@ -1190,6 +1450,7 @@ function bindEvents() {
   $("#suggestionAck").addEventListener("change", updateAuthPolicy);
   $("#authUsername").addEventListener("input", updateAuthPolicy);
   elements.lockButton.addEventListener("click", () => lockVault());
+  $("#switchUserButton").addEventListener("click", () => lockVault("Elige con quién entrar"));
   $$("[data-reveal]").forEach((button) => button.addEventListener("click", () => {
     const input = document.getElementById(button.dataset.reveal);
     input.type = input.type === "password" ? "text" : "password";
@@ -1225,7 +1486,7 @@ function bindEvents() {
     const open = $("#sidebarFooter").classList.toggle("open");
     $("#menuToggle").setAttribute("aria-expanded", String(open));
   });
-  $("#dismissFirstSteps").addEventListener("click", () => { setFlag(DISMISSED_KEY); renderFirstSteps(); });
+  $("#dismissFirstSteps").addEventListener("click", () => { setFlag(activeKeys().dismissed); renderFirstSteps(); });
   $("#importButton").addEventListener("click", () => { importIntent = "restore"; elements.importFile.accept = ".json,application/json"; elements.importFile.click(); });
   elements.importFile.addEventListener("change", () => importVault(elements.importFile.files[0]));
   for (const name of ["pointerdown", "keydown"]) document.addEventListener(name, resetInactivityTimer, { passive: true });
@@ -1305,7 +1566,12 @@ function setupUpdater() {
 }
 
 bindEvents();
-configureAuth();
+{
+  let initial = MAIN_ID;
+  try { const { profiles, lastId } = loadProfiles(localStorage); initial = lastId ?? profiles[0]?.id ?? MAIN_ID; }
+  catch { /* Without a usable index the legacy main vault is opened. */ }
+  selectProfile(initial);
+}
 // The hosted demo is a separate build: no real vault entry or import is offered.
 if (document.documentElement.dataset.mode === "demo") {
   elements.authForm.hidden = true;

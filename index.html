@@ -44,6 +44,7 @@
         </div>
 
         <div class="auth-card glass-panel">
+          <div class="profile-picker" id="profilePicker" role="group" aria-label="Elige un usuario" hidden></div>
           <div class="profile-avatar" id="profileAvatar" aria-hidden="true" hidden></div>
           <div class="auth-icon" id="authLockIcon"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.4c0 4.7 3.2 8.2 7.5 9.6 4.3-1.4 7.5-4.9 7.5-9.6V6L12 3Zm0 5v8m-3-4h6"/></svg></div>
           <p class="card-kicker" id="authKicker">Primer acceso</p>
@@ -79,6 +80,12 @@
             <p id="authError" class="form-error" role="alert"></p>
             <button class="primary-button full" id="authSubmit" type="submit">Crear bóveda <span>→</span></button>
           </form>
+          <div class="profile-actions">
+            <button class="text-button" id="addProfileButton" type="button" hidden>Añadir usuario</button>
+            <button class="text-button" id="cancelAddProfile" type="button" hidden>Cancelar</button>
+            <button class="text-button danger-text" id="deleteProfileButton" type="button" hidden>Eliminar este usuario</button>
+          </div>
+          <p class="microcopy" id="profileLimitNote" role="status" hidden>Puedes tener hasta 10 usuarios.</p>
           <button class="demo-link" id="demoButton" type="button">Probar con datos ficticios</button>
           <p class="microcopy"><svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12v10H6V10Z"/></svg> No podemos recuperar tu clave maestra. Guárdala bien.</p>
         </div>
@@ -113,6 +120,7 @@
             <div class="sidebar-group" role="group" aria-labelledby="groupAccount">
               <p class="sidebar-group-label" id="groupAccount">Cuenta</p>
               <button id="profileButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>Mi perfil</span></button>
+              <button id="switchUserButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12m0 0-3-3m3 3-3 3M17 17H5m0 0 3-3m-3 3 3 3"/></svg><span>Cambiar de usuario</span></button>
             </div>
             <p class="sidebar-status"><i></i> Bóveda cifrada y local</p>
           </div>
@@ -196,6 +204,20 @@
       </form>
     </dialog>
 
+    <dialog id="deleteProfileDialog" class="app-dialog confirm-dialog" aria-labelledby="deleteProfileTitle" aria-describedby="deleteProfileMessage">
+      <form id="deleteProfileForm" method="dialog" novalidate>
+        <h2 id="deleteProfileTitle">Eliminar este usuario</h2>
+        <p id="deleteProfileMessage"></p>
+        <label for="deleteProfileConfirmName">Escribe el nombre del usuario para confirmar</label>
+        <input id="deleteProfileConfirmName" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="form-error" id="deleteProfileError" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="deleteProfileCancel" class="secondary-button" type="button">Cancelar</button>
+          <button id="deleteProfileConfirm" class="primary-button danger-button" type="submit" disabled>Eliminar usuario</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="healthDialog" class="app-dialog health-dialog" aria-labelledby="healthTitle">
       <div class="health-content">
         <header class="health-head">
@@ -269,6 +291,7 @@
         <p class="microcopy">Este nombre aparecerá en la bienvenida, incluso con la bóveda bloqueada. No es una cuenta en servidores ni una segunda contraseña.</p>
         <p class="form-error" id="profileError" role="alert"></p>
         <div class="future-access"><strong>Windows Hello / passkeys</strong><span>Próximamente</span><p>Por ahora, el desbloqueo siempre requiere tu clave maestra.</p></div>
+        <button class="text-button danger-text" id="profileDeleteButton" type="button">Eliminar este usuario</button>
         <div class="dialog-actions"><button id="cancelProfile" class="secondary-button" type="button">Ahora no</button><button id="saveProfile" class="primary-button" type="submit">Guardar perfil</button></div>
       </form>
     </dialog>
