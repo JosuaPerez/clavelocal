@@ -1,11 +1,11 @@
 {
-  "version": "0.6.3",
-  "notes": "0.6.3: favoritas con estado visible, confirmaciones propias al eliminar y textos de ayuda alineados.",
-  "pub_date": "2026-11-28T20:16:28.000Z",
+  "version": "0.7.0",
+  "notes": "0.7.0: varios usuarios en el mismo equipo, cada uno con su bóveda y su clave maestra; renombrar, eliminar y cambiar de usuario.",
+  "pub_date": "2026-12-01T01:18:30.813Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZDJFbFpQYU9aSDl2cHBudnovRmpkakhRWDVnL1JaSWJYQTREWVhmNE95Q2ltWEJSWWorbzFmVENqUkFoaU9xbHNONDBQL1h5RDBlZHRnSXIvcGt3WFErVllOcWR6a3drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1ODk2OTg4CWZpbGU6Q2xhdmVMb2NhbF8wLjYuM194NjQtc2V0dXAuZXhlCXZlcnNpb246MC42LjMKcFpjSXg4b25wUTdCQ3pDQ0l3Vi9QMEhUNytHcUlvemlPYmxoYXhGczJtVGtLMysyR3I3OTYwWC9rUGQ4YkttNVgxbVRMRlZNRmlFVm9ERHJZSW8xQUE9PQo=",
-      "url": "https://github.com/JosuaPerez/clavelocal/releases/download/v0.6.3/ClaveLocal_0.6.3_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSZDJFbFpQYU9aSC80QXdOR1Uzdkw1RXIxRVlEYkVEaWFBTFlxcjd3SUx3ank5NHBCbWN6U2h1bjNTQ2Iyb3kwZDIyajMrTjlHdFhwTlB6Z2gxZVRuRDZJYVJybWRPb1FJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDg3OTA4CWZpbGU6Q2xhdmVMb2NhbF8wLjcuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC43LjAKSzVMVjI2NWYzbDBuMnlRMUkvMkM1eGxqdVhsT2JyckZndW1UT3NhWUlBcHp1a1dvQjZWd3F5OXNmMktMcTM3OXovUGYwM3Y4SXNXSjg5Sm1FWStQRGc9PQo=",
+      "url": "https://github.com/JosuaPerez/clavelocal/releases/download/v0.7.0/ClaveLocal_0.7.0_x64-setup.exe"
     }
   }
 }
