@@ -32,13 +32,18 @@ test("el servidor limita red, rutas y tipos de contenido", async () => {
 test("cada nombre importado existe en el módulo de la app que lo exporta", async () => {
   const modules = await appModules();
   const { posix } = await import("node:path");
+  // Exported names per module, read once; imports are then checked by set membership (no regex built from data).
+  const exportsOf = new Map([...modules].map(([path, source]) => [
+    path,
+    new Set([...source.matchAll(/^export (?:async )?(?:function|const|let|class) ([\w$]+)/gm)].map(([, name]) => name)),
+  ]));
   const missing = [];
   for (const [path, source] of modules) {
     for (const [, names, relative] of source.matchAll(/^import \{([^}]*)\} from "(\.\.?\/[^"]+\.mjs)";/gm)) {
       const target = posix.join(posix.dirname(path), relative);
-      const exported = modules.get(target) ?? "";
+      const exported = exportsOf.get(target) ?? new Set();
       for (const name of names.split(",").map((part) => part.trim().split(/\s+as\s+/)[0]).filter(Boolean)) {
-        if (!new RegExp(`^export (?:async )?(?:function|const|let|class) ${name.replace(/\$/g, "\\$")}(?![\\w$])`, "m").test(exported)) missing.push(`${path}: ${name} no se exporta en ${target}`);
+        if (!exported.has(name)) missing.push(`${path}: ${name} no se exporta en ${target}`);
       }
     }
   }
