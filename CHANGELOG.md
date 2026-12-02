@@ -4,6 +4,10 @@ Todos los cambios importantes se documentarán aquí siguiendo un esquema inspir
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-02
+
+Se publica como versión experimental con la revisión de seguridad independiente del formato `v2` todavía pendiente ([#73](https://github.com/JosuaPerez/clavelocal/issues/73)); ver la decisión en el ADR 0003.
+
 - Proyecto: la app web pasa a `src/` (`src/core/` para la lógica sin interfaz y `src/ui/` para las pantallas, sin el prefijo `ui-`). En la raíz quedan la configuración, `server.mjs` y los documentos estándar. Nueva prueba que comprueba que cada nombre importado entre módulos de la app existe en el módulo de origen. README reescrito para quien llega por primera vez (qué es, estado, mapa de carpetas, cómo contribuir), guía de importación en `docs/IMPORTAR.md` y hoja de ruta actualizada.
 - Seguridad: auditoría interna previa a 0.8.0 ([informe](docs/security/AUDITORIA-INTERNA-2026-12.md)) y documento de [alcance para una auditoría externa](docs/security/ALCANCE-AUDITORIA.md). Sin problemas de gravedad alta o media; se corrigen dos de gravedad baja: la hoja de impresión de la clave de recuperación se mantiene hasta que termina la impresión (`afterprint`), y si falla el guardado al activar la recuperación no queda una copia «en formato anterior» huérfana. Nuevas pruebas de *fuzzing* con semilla para CSV, JSON de Bitwarden, sobres `v1` y `v2` y la clave de recuperación.
 - Clave de recuperación, tercera parte: «Olvidé mi clave» en la pantalla de acceso, visible solo si la bóveda del usuario elegido tiene clave de recuperación. Tras comprobar la clave (un error de tecleo se distingue; una clave que no abre da siempre el mismo mensaje) obliga a elegir una clave maestra nueva antes de abrir. Al guardarla se rota la clave de datos y la clave de recuperación usada deja de servir; después se muestra el aviso de copias anteriores y se ofrece generar otra.

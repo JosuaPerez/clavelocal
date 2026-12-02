@@ -9,7 +9,7 @@ ClaveLocal nace de una idea sencilla: una herramienta de contraseñas debería s
 > [!IMPORTANT]
 > ClaveLocal es un proyecto educativo y comunitario y **todavía no tiene una auditoría independiente**. Para secretos críticos, usa un gestor con auditorías públicas y trayectoria comprobada. Si quieres ayudar a cambiar eso, mira [cómo contribuir](#cómo-contribuir).
 
-**Estado:** la versión publicada es **0.7.0** (Windows, experimental). La **0.8.0**, con clave de recuperación, está en preparación.
+**Estado:** la versión publicada es **0.8.0** (Windows, experimental), con clave de recuperación opcional. La revisión de seguridad independiente de su formato está pendiente ([#73](https://github.com/JosuaPerez/clavelocal/issues/73)).
 
 ## ¿Qué buscas?
 
@@ -31,7 +31,7 @@ ClaveLocal nace de una idea sencilla: una herramienta de contraseñas debería s
 - **Copias cifradas** para exportar y restaurar, y recordatorio si llevas tiempo sin exportar.
 - **Importación** desde Bitwarden, KeePassXC, 1Password, Chrome y Brave ([guía](docs/IMPORTAR.md)).
 - **Actualizaciones firmadas** en la app de escritorio, con confirmación antes de instalar.
-- **En 0.8:** una clave de recuperación para no perder la bóveda si olvidas la clave maestra.
+- **Clave de recuperación** opcional para no perder la bóveda si olvidas la clave maestra.
 
 ## Instalar en Windows
 
@@ -51,7 +51,7 @@ Clave maestra ── PBKDF2-SHA-256 + salt ──► clave AES-256 ──► AES
 
 La clave maestra no se guarda nunca. Las entradas solo están descifradas en memoria mientras la bóveda está abierta. El nombre de usuario se guarda como dato visible para mostrar la bienvenida, pero no sirve para descifrar nada ([perfil local](docs/LOCAL_PROFILE.md)).
 
-Desde 0.8, si activas la clave de recuperación, la bóveda usa el formato `v2`: una clave de datos aleatoria cifra la bóveda y queda protegida por la clave maestra y por la de recuperación. El diseño está en el [ADR 0003](docs/adr/0003-perfiles-y-clave-de-recuperacion.md) y los riesgos en el [modelo de amenazas](docs/THREAT_MODEL.md#clave-de-recuperación).
+Si activas la clave de recuperación (desde 0.8), la bóveda usa el formato `v2`: una clave de datos aleatoria cifra la bóveda y queda protegida por la clave maestra y por la de recuperación. El diseño está en el [ADR 0003](docs/adr/0003-perfiles-y-clave-de-recuperacion.md) y los riesgos en el [modelo de amenazas](docs/THREAT_MODEL.md#clave-de-recuperación).
 
 ## Cómo está organizado
 
