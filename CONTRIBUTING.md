@@ -10,10 +10,14 @@ Gracias por ayudar a construir una herramienta de privacidad abierta y accesible
 
 ## Estructura del código
 
-- Lógica sin interfaz (cifrado, importadores, salud, perfiles…): módulos `*.mjs` en la raíz, con pruebas unitarias en `test/`.
-- Interfaz: un módulo `ui-*.mjs` por pantalla o función. El estado compartido (`ctx`, `state`, `elements`) y el guardado de la bóveda están en `ui-context.mjs`; el estado propio de cada pantalla queda dentro de su módulo.
-- `app.js` solo conecta controles y eventos y abre el último usuario.
-- Todo módulo nuevo se añade a `server.mjs` y `scripts/build.mjs`; `test/project.test.mjs` lo comprueba.
+El [README](README.md#cómo-está-organizado) tiene el mapa completo de carpetas. Lo esencial para tocar la app:
+
+- `src/core/`: lógica sin interfaz (cifrado, importadores, salud, perfiles…). No usa el DOM y cada módulo tiene sus pruebas unitarias en `test/`. Si cambias algo aquí, añade o ajusta su prueba.
+- `src/ui/`: un módulo por pantalla o función. El estado compartido (`ctx`, `state`, `elements`) y el guardado de la bóveda están en `src/ui/context.mjs`; el estado propio de cada pantalla queda dentro de su módulo.
+- `src/app.js`: solo conecta controles y eventos y abre el último usuario.
+- `src/index.html` y `src/styles.css`: todas las pantallas y diálogos, y sus estilos.
+- Todo archivo nuevo de `src/` se añade a la lista de `server.mjs` y a la de `scripts/build.mjs`; `test/project.test.mjs` falla si falta.
+- En las pruebas e2e, los módulos se importan desde el navegador con rutas como `/core/vault.mjs`.
 
 ## Flujo recomendado
 

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { openEnvelope, openVault, openWithRecovery } from "../vault.mjs";
-import { parseRecoveryKey } from "../recovery-key.mjs";
+import { openEnvelope, openVault, openWithRecovery } from "../src/core/vault.mjs";
+import { parseRecoveryKey } from "../src/core/recovery-key.mjs";
 
 const password = "clave-ficticia-recuperacion-larga";
 const vaultKey = "clavelocal.vault.v1";
@@ -160,7 +160,7 @@ test("olvidé mi clave: la clave de recuperación abre, obliga a fijar una clave
   await page.locator("#forgotKeySubmit").click();
   await expect(page.locator("#forgotKeyError")).toContainText("no está bien escrita");
   const other = await page.evaluate(async () => {
-    const { formatRecoveryKey, generateRecoveryBytes } = await import("/recovery-key.mjs");
+    const { formatRecoveryKey, generateRecoveryBytes } = await import("/core/recovery-key.mjs");
     return formatRecoveryKey(generateRecoveryBytes());
   });
   await page.locator("#forgotKey").fill(other);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseCsv, planCsvImport } from "../csv.mjs";
-import { detectCsvSource, isBitwardenExport, planBitwardenExport } from "../importers.mjs";
+import { parseCsv, planCsvImport } from "../src/core/csv.mjs";
+import { detectCsvSource, isBitwardenExport, planBitwardenExport } from "../src/core/importers.mjs";
 
 const empty = { version: 1, entries: [] };
 const plan = (csv, existing = empty) => { const parsed = parseCsv(csv); return planCsvImport(parsed, parsed.mapping, existing); };

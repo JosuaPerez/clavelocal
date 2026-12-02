@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { openVault, deriveKey, encryptVault, randomBytes } from "../vault.mjs";
+import { openVault, deriveKey, encryptVault, randomBytes } from "../src/core/vault.mjs";
 
 const password = "golden-ficticia-no-usar-en-la-vida-real";
 const expected = { version: 1, entries: [{ id: "golden-1", site: "<img src=x onerror=alert(1)>", username: "prueba@example.invalid", password: "ficticia-únicamente", notes: "Texto de prueba 🗝️", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z" }] };

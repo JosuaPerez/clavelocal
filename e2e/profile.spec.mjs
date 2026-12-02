@@ -36,7 +36,7 @@ test("crear perfil, cerrar y reabrir muestra saludo y pide solo clave; cache no 
 test("bóveda antigua se personaliza después de autenticar sin perder entradas; renombrar y restaurar", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async (password) => {
-    const { randomBytes, deriveKey, encryptVault } = await import("/vault.mjs");
+    const { randomBytes, deriveKey, encryptVault } = await import("/core/vault.mjs");
     const salt = randomBytes(16);
     const vault = { version: 1, entries: [{ id: "legacy-1", site: "Sitio anterior", username: "demo@example.invalid", password: "ficticia", notes: "", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z" }] };
     localStorage.setItem("clavelocal.vault.v1", JSON.stringify(await encryptVault(await deriveKey(password, salt), vault, salt)));

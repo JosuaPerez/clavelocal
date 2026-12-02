@@ -1,15 +1,15 @@
 // Access screen: user picker, create or unlock form and master key checks.
-import { generatePassphrase, passphraseEntropyBits } from "./passphrase.mjs";
-import { normalizeUsername } from "./profile.mjs";
-import { MAX_PROFILES, profileKeys, loadProfiles, addProfile, removeProfile } from "./profiles.mjs";
-import { openSession } from "./session.mjs";
-import { assessMasterPassword } from "./strength.mjs";
-import { VaultStore } from "./vault.mjs";
-import { clearLastExport } from "./ui-backup.mjs";
-import { state, $, elements, getStoredVault, withStorageLock, ctx } from "./ui-context.mjs";
-import { showProfileDialog } from "./ui-profiles.mjs";
-import { updateForgotButton } from "./ui-forgot.mjs";
-import { selectProfile, activeProfileName, registerNewProfile, unlockUi } from "./ui-session.mjs";
+import { generatePassphrase, passphraseEntropyBits } from "../core/passphrase.mjs";
+import { normalizeUsername } from "../core/profile.mjs";
+import { MAX_PROFILES, profileKeys, loadProfiles, addProfile, removeProfile } from "../core/profiles.mjs";
+import { openSession } from "../core/session.mjs";
+import { assessMasterPassword } from "../core/strength.mjs";
+import { VaultStore } from "../core/vault.mjs";
+import { clearLastExport } from "./backup.mjs";
+import { state, $, elements, getStoredVault, withStorageLock, ctx } from "./context.mjs";
+import { showProfileDialog } from "./profiles.mjs";
+import { updateForgotButton } from "./forgot.mjs";
+import { selectProfile, activeProfileName, registerNewProfile, unlockUi } from "./session.mjs";
 
 let authReadable = false;
 

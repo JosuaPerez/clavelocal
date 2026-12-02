@@ -1,125 +1,137 @@
 # ClaveLocal 🔐
 
-**Generador y bóveda de contraseñas local, privada y de código abierto.**
+**Gestor y generador de contraseñas local, privado y de código abierto, en español.**
 
 ![Presentación de ClaveLocal](assets/clavelocal-launch.png)
 
-ClaveLocal nace de una idea sencilla: una herramienta de contraseñas debería ser útil sin obligarte a crear una cuenta ni enviar tus datos a un servidor. La bóveda se cifra en tu navegador y permanece en tu computadora.
+ClaveLocal nace de una idea sencilla: una herramienta de contraseñas debería ser útil sin obligarte a crear una cuenta ni enviar tus datos a un servidor. La bóveda se cifra en tu equipo y no sale de él: no hay nube, cuentas, anuncios ni telemetría.
 
 > [!IMPORTANT]
-> ClaveLocal está en una etapa inicial y todavía no ha recibido una auditoría independiente. Es un proyecto educativo y comunitario; para secretos críticos, utiliza un gestor de contraseñas con auditorías públicas y trayectoria comprobada.
+> ClaveLocal es un proyecto educativo y comunitario y **todavía no tiene una auditoría independiente**. Para secretos críticos, usa un gestor con auditorías públicas y trayectoria comprobada. Si quieres ayudar a cambiar eso, mira [cómo contribuir](#cómo-contribuir).
 
-## Funciones actuales
+**Estado:** la versión publicada es **0.7.0** (Windows, experimental). La **0.8.0**, con clave de recuperación, está en preparación.
 
-- Perfil local: usuario y clave maestra al crear; bienvenida personalizada y solo clave al volver. Edición desde **Mi perfil**.
-- Varios usuarios en el mismo equipo, cada uno con su bóveda y su clave maestra, con selector al abrir la app.
-- Generador de contraseñas basado en `crypto.getRandomValues`.
-- Bóveda cifrada con AES-256-GCM.
-- Derivación de clave con PBKDF2-SHA-256 y 600.000 iteraciones; migración de bóvedas antiguas después de autenticarlas.
-- Búsqueda, categorías y favoritos.
-- Generador de contraseñas y de frases (estilo Diceware) con lista propia en español.
-- Salud de la bóveda: revisión local de claves cortas o predecibles, repetidas y entradas sin editar; no usa red.
-- Listas de diez entradas por página, con Anterior y Siguiente debajo de la lista y búsqueda sobre todos los resultados de la categoría seleccionada.
-- Copia rápida y limpieza del portapapeles después de 30 segundos cuando el navegador lo permite.
-- Bloqueo automático: 5 minutos sin actividad e inmediato al ocultar por defecto; desde Ajustes de bloqueo se pueden elegir otros plazos.
-- Exportación e importación de copias cifradas.
-- Importación CSV de Chrome y Brave con resumen y detección de duplicados exactos; añade entradas sin reemplazar la bóveda.
-- Búsqueda manual de actualizaciones firmadas desde el escritorio, con confirmación antes de instalar.
-- Sin telemetría, cuentas, anuncios ni conexiones de red de la bóveda. La versión de escritorio incorpora Tauri y WebView2.
+## ¿Qué buscas?
 
-## Inicio rápido en Windows
+| Si quieres… | Empieza por |
+| --- | --- |
+| **Probarlo** sin instalar nada | La [demo pública](https://josuaperez.github.io/clavelocal/), con datos ficticios |
+| **Usarlo** en Windows | [Instalar](#instalar-en-windows) |
+| **Contribuir** con código, pruebas o documentación | [Cómo contribuir](#cómo-contribuir) y los issues [`good first issue`](https://github.com/JosuaPerez/clavelocal/issues?q=is%3Aopen+label%3A%22good+first+issue%22) |
+| **Revisar la seguridad** | [Modelo de amenazas](docs/THREAT_MODEL.md) y [alcance para auditores](docs/security/ALCANCE-AUDITORIA.md) |
 
-### Probar sin instalar
+## Qué hace
 
-Abre [la demo pública](https://josuaperez.github.io/clavelocal/). Incluye datos ficticios; no permite guardar ni importar contraseñas reales.
+- **Bóveda cifrada** con AES-256-GCM y clave derivada con PBKDF2-SHA-256 (600.000 iteraciones), todo con Web Crypto.
+- **Varios usuarios** en el mismo equipo, cada uno con su bóveda y su clave maestra.
+- **Generador** de contraseñas y de frases al estilo Diceware, con lista propia de 2.048 palabras en español.
+- **Salud de la bóveda:** claves repetidas, cortas o predecibles y entradas sin editar desde hace tiempo, sin usar la red.
+- **Búsqueda, categorías y favoritas.**
+- **Portapapeles** que se limpia a los 30 segundos y **bloqueo automático** configurable.
+- **Copias cifradas** para exportar y restaurar, y recordatorio si llevas tiempo sin exportar.
+- **Importación** desde Bitwarden, KeePassXC, 1Password, Chrome y Brave ([guía](docs/IMPORTAR.md)).
+- **Actualizaciones firmadas** en la app de escritorio, con confirmación antes de instalar.
+- **En 0.8:** una clave de recuperación para no perder la bóveda si olvidas la clave maestra.
 
-### Descargar la aplicación
+## Instalar en Windows
 
-1. Abre [las versiones publicadas](https://github.com/JosuaPerez/clavelocal/releases).
-2. Descarga el instalador `.exe` de Windows, instálalo para tu usuario y abre ClaveLocal. No necesitas Node.js ni Git.
-3. Crea una clave maestra larga y única y exporta tu copia cifrada.
+1. Abre [las versiones publicadas](https://github.com/JosuaPerez/clavelocal/releases) y descarga el instalador `.exe`.
+2. Instálalo para tu usuario y abre ClaveLocal. No necesitas Node.js ni Git.
+3. Crea una clave maestra larga y única, y exporta una copia cifrada.
 
-La versión 0.5 sigue siendo experimental. Todavía no hay firma de editor Authenticode: Windows puede mostrar una advertencia. No desactives las protecciones del sistema para instalarlo. La firma de las actualizaciones se verifica dentro de la app, pero es distinta de la identidad de editor que comprueba Windows.
+El instalador aún no tiene firma de editor (Authenticode), así que Windows puede mostrar una advertencia. **No desactives las protecciones del sistema para instalarlo.** Las actualizaciones sí se verifican con firma dentro de la app: ver [actualizaciones](docs/UPDATES.md) y [firma de Windows](docs/WINDOWS_SIGNING.md).
 
-Si tienes 0.2, exporta una copia cifrada, cierra ClaveLocal e instala la versión actual manualmente una vez, con el mismo usuario de Windows, sin borrar datos. Desde 0.3 aparece **Buscar actualizaciones**. Solo los releases publicados se ofrecen como actualizaciones; subir un commit no actualiza las instalaciones.
-
-## Importar desde otros gestores
-
-1. Crea o abre tu bóveda y pulsa **Importar desde otro gestor**.
-2. Selecciona el archivo exportado por tu gestor. Se reconocen por su estructura:
-   - **Bitwarden:** CSV y JSON **sin cifrar**. Un JSON cifrado se rechaza.
-   - **KeePassXC y 1Password:** CSV. Las cabeceras de estos dos formatos se reconocen por las columnas habituales y **están pendientes de verificar contra exportaciones reales**; si algo no se interpreta bien, el mapeo de columnas se puede ajustar.
-   - **Chrome, Brave u otro CSV:** `name`, `url`, `username`, `password` y `note`/`notes`.
-3. Revisa el origen detectado, el número de entradas nuevas, duplicados exactos, no válidas y omitidas; confirma la importación. Verifica después tus entradas y exporta una copia cifrada.
-
-Solo se importan inicios de sesión. Tarjetas, identidades y notas seguras se cuentan y se omiten. La carpeta o el grupo se usa como categoría solo si coincide con una de las cinco de ClaveLocal; si no, la entrada queda en Personal. Los favoritos de Bitwarden se conservan. **Los códigos TOTP y los campos personalizados no se importan**: la app te avisa de cuántas entradas los tenían y no debes eliminar tu origen hasta haberlos migrado.
-
-El archivo se procesa en este equipo, sin enviarlo a servidores. El original sigue conteniendo contraseñas sin cifrar: elimínalo tú de forma segura cuando termines de comprobar la migración. La app no lo borra ni lo modifica. Se admiten CSV UTF-8 con comas, punto y coma o tabuladores; tamaño máximo 4 MiB y hasta 5.000 entradas totales. Los valores demasiado largos se señalan como inválidos, sin truncarlos. El botón **Restaurar copia JSON** es un flujo diferente que reemplaza la bóveda completa tras verificarla; si eliges el archivo en el botón equivocado, la app te indica cuál usar. No se importan `.1pux`, KDBX ni JSON cifrado.
-
-Consulta [las actualizaciones](docs/UPDATES.md) y [la firma de Windows](docs/WINDOWS_SIGNING.md).
-
-Desde 0.3.2, la pantalla de acceso muestra el botón de entrada y una demo discreta debajo. Para restaurar una copia o descargar la copia anterior sin abrir la bóveda, utiliza **Ayuda**, en la barra superior. La restauración JSON también permanece disponible dentro de la bóveda.
-
-La bóveda de escritorio se guarda cifrada en los datos de WebView2 de tu usuario. Es independiente de la del navegador: para migrar desde 0.1, exporta la copia desde el navegador y restáurala en la app. Conserva esa copia hasta verificar tus entradas.
-
-## Ejecutar desde el código fuente
-
-El modo navegador local es una opción avanzada y la única disponible para usar la bóveda en Linux y macOS. En Windows se recomienda la app de escritorio. Consulta el riesgo de usar un puerto fijo en el [modelo de amenazas](docs/THREAT_MODEL.md#modo-navegador-local).
-
-Requisitos: [Node.js](https://nodejs.org/) 20 o posterior.
-
-1. Descarga o clona este repositorio.
-2. Haz doble clic en `Abrir ClaveLocal.bat`.
-3. Crea una clave maestra de al menos 12 caracteres.
-4. Mantén abierta la ventana de ClaveLocal mientras utilizas la aplicación.
-
-También puedes iniciarla desde una terminal:
-
-```powershell
-npm start
-```
-
-La aplicación estará disponible únicamente en `http://127.0.0.1:4173`.
+En Linux y macOS puedes usar el [modo navegador local](#ejecutar-desde-el-código-fuente).
 
 ## Cómo protege los datos
 
 ```text
-Clave maestra
-    │
-    ├─ PBKDF2-SHA-256 + salt aleatorio ──► clave AES-256
-    │
-    └─ AES-256-GCM + IV aleatorio ───────► bóveda cifrada en el navegador
+Clave maestra ── PBKDF2-SHA-256 + salt ──► clave AES-256 ──► AES-256-GCM ──► bóveda cifrada (en este equipo)
 ```
 
-La clave maestra no se guarda. Las entradas solo están descifradas en memoria mientras la bóveda permanece abierta. El archivo de bóveda contiene el salt, los parámetros criptográficos y el texto cifrado autenticado.
-El nombre de usuario se recuerda también como dato visible para mostrar la bienvenida antes de abrir la bóveda; nunca sirve para descifrarla. Consulta [el perfil local](docs/LOCAL_PROFILE.md). Windows Hello y passkeys son trabajo futuro, todavía no disponible.
+La clave maestra no se guarda nunca. Las entradas solo están descifradas en memoria mientras la bóveda está abierta. El nombre de usuario se guarda como dato visible para mostrar la bienvenida, pero no sirve para descifrar nada ([perfil local](docs/LOCAL_PROFILE.md)).
 
-## Desarrollo
+Desde 0.8, si activas la clave de recuperación, la bóveda usa el formato `v2`: una clave de datos aleatoria cifra la bóveda y queda protegida por la clave maestra y por la de recuperación. El diseño está en el [ADR 0003](docs/adr/0003-perfiles-y-clave-de-recuperacion.md) y los riesgos en el [modelo de amenazas](docs/THREAT_MODEL.md#clave-de-recuperación).
 
-La app web no carga librerías remotas. Para construir el instalador se necesitan las herramientas de desarrollo de Tauri, Rust y C++ de Windows.
+## Cómo está organizado
+
+```text
+src/                 La app (HTML, CSS y JavaScript sin frameworks ni librerías remotas)
+├── index.html       Estructura de todas las pantallas y diálogos
+├── styles.css       Estilos (tema claro y oscuro)
+├── app.js           Punto de entrada: conecta botones y eventos y abre el último usuario
+├── core/            Lógica sin interfaz, con pruebas unitarias
+│   ├── vault.mjs        Formato de bóveda, cifrado y guardado seguro (v1 y v2)
+│   ├── session.mjs      Abrir, migrar y cambiar la clave maestra
+│   ├── recovery-key.mjs Clave de recuperación
+│   ├── profiles.mjs     Varios usuarios en el mismo equipo
+│   ├── csv.mjs, importers.mjs   Importación desde otros gestores
+│   └── …                Generador, salud, ajustes, fortaleza de claves…
+└── ui/              Una pantalla o función por módulo
+    ├── context.mjs      Estado compartido y guardado de la bóveda
+    ├── auth.mjs         Pantalla de acceso
+    ├── entries.mjs      Lista y editor de contraseñas
+    └── …                Seguridad, recuperación, salud, importación, actualizador…
+src-tauri/           App de escritorio para Windows (Tauri 2, Rust): portapapeles y actualizador
+test/                Pruebas unitarias (node:test), incluido fuzzing con semilla
+e2e/                 Pruebas de extremo a extremo (Playwright)
+docs/                Documentación: modelo de amenazas, ADRs, guías, notas de versión
+scripts/             Construcción, vista previa y preparación de actualizaciones firmadas
+web/                 Página pública y canal de actualizaciones (GitHub Pages)
+server.mjs           Servidor local del modo navegador (`npm start`)
+```
+
+## Ejecutar desde el código fuente
+
+Requisitos: [Node.js](https://nodejs.org/) 20 o posterior.
 
 ```powershell
-npm test
-npm run test:e2e
-npm run build
+npm ci
 npm start
 ```
 
-Antes de proponer cambios, consulta [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) y la [hoja de ruta](docs/ROADMAP.md).
+La app se abre en `http://127.0.0.1:4173` y solo es accesible desde tu equipo. En Windows también puedes hacer doble clic en `Abrir ClaveLocal.bat`. Este modo usa un puerto fijo; lee sus [riesgos](docs/THREAT_MODEL.md#modo-navegador-local) antes de usarlo con datos reales.
 
-`npm run desktop:build` genera el instalador. Las pruebas de navegador requieren `npx playwright install chromium`. `npm run build` separa la aplicación real (`dist/`) de la web pública de demostración (`site/`); solo esta última se despliega en GitHub Pages.
+## Cómo contribuir
 
-## Principios del proyecto
+Toda ayuda cuenta, también la primera contribución. Algunas ideas:
 
-1. **Local primero:** la red no debe ser necesaria para usar la bóveda.
+- **Probar los importadores** de KeePassXC y 1Password con exportaciones reales de datos ficticios ([#69](https://github.com/JosuaPerez/clavelocal/issues/69), [#70](https://github.com/JosuaPerez/clavelocal/issues/70)).
+- **Revisar la accesibilidad** con lector de pantalla y teclado ([#71](https://github.com/JosuaPerez/clavelocal/issues/71)).
+- **Probar en Linux y macOS** ([#72](https://github.com/JosuaPerez/clavelocal/issues/72)).
+- **Revisar el diseño criptográfico** del formato `v2` ([#73](https://github.com/JosuaPerez/clavelocal/issues/73)).
+
+Para preparar el entorno y enviar cambios:
+
+```powershell
+npm ci
+npm test                          # pruebas unitarias
+npx playwright install chromium   # una sola vez
+npm run build
+npm run test:e2e                  # pruebas de extremo a extremo
+```
+
+Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes del primer PR: explica el flujo, las reglas para cambios de seguridad y dónde va cada cosa. Las vulnerabilidades se reportan en privado según [SECURITY.md](SECURITY.md), nunca en un issue público. Para el instalador de escritorio hacen falta además Rust y las herramientas de Tauri (`npm run desktop:build`).
+
+## Documentación
+
+| Documento | Para qué |
+| --- | --- |
+| [Modelo de amenazas](docs/THREAT_MODEL.md) | Qué protege ClaveLocal, qué no y por qué |
+| [Decisiones de arquitectura (ADR)](docs/adr/) | Almacenamiento, Argon2id, perfiles y clave de recuperación |
+| [Hoja de ruta](docs/ROADMAP.md) | Lo hecho y lo siguiente |
+| [Importar desde otros gestores](docs/IMPORTAR.md) | Formatos admitidos y qué no se importa |
+| [Actualizaciones](docs/UPDATES.md) | Cómo se actualiza y cómo se publican versiones firmadas |
+| [Seguridad](docs/security/) | Auditoría interna y alcance para auditores externos |
+| [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |
+
+## Principios
+
+1. **Local primero:** la red no es necesaria para usar la bóveda.
 2. **Privacidad verificable:** sin telemetría ni recopilación silenciosa.
 3. **Seguridad comprensible:** decisiones documentadas y código fácil de revisar.
-4. **Evolución abierta:** las mejoras se discuten mediante issues y pull requests.
-
-## Firma de código y privacidad
-
-El instalador de Windows aún no tiene firma de editor; consulta la [política de firma de código](docs/CODE_SIGNING_POLICY.md) y la [política de privacidad](docs/PRIVACY.md).
+4. **Evolución abierta:** las mejoras se discuten en issues y pull requests.
 
 ## Licencia
 
-MIT © 2026 Josua Perez. Consulta [LICENSE](LICENSE).
+MIT © 2026 Josua Perez. Consulta [LICENSE](LICENSE). Política de [privacidad](docs/PRIVACY.md) y de [firma de código](docs/CODE_SIGNING_POLICY.md).

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PROFILES_KEY, MAX_PROFILES, MAIN_ID, profileKeys, loadProfiles, addProfile, renameProfile, removeProfile, setLastProfile } from "../profiles.mjs";
-import { PROFILE_KEY } from "../profile.mjs";
+import { PROFILES_KEY, MAX_PROFILES, MAIN_ID, profileKeys, loadProfiles, addProfile, renameProfile, removeProfile, setLastProfile } from "../src/core/profiles.mjs";
+import { PROFILE_KEY } from "../src/core/profile.mjs";
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));

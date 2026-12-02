@@ -4,7 +4,7 @@ const password = "clave-maestra-ficticia-de-prueba";
 test("una bóveda existente se sigue abriendo igual tras la migración al índice", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async (password) => {
-    const { randomBytes, deriveKey, encryptVault } = await import("/vault.mjs");
+    const { randomBytes, deriveKey, encryptVault } = await import("/core/vault.mjs");
     const salt = randomBytes(16);
     const vault = { version: 1, profile: { version: 1, username: "Josua" }, entries: [{ id: "legacy-1", site: "Sitio anterior", username: "demo@example.invalid", password: "ficticia", notes: "", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z" }] };
     localStorage.setItem("clavelocal.vault.v1", JSON.stringify(await encryptVault(await deriveKey(password, salt), vault, salt)));
@@ -496,7 +496,7 @@ async function otherVaultKey(page) {
 }
 async function makeBackup(page, username, pass) {
   return page.evaluate(async ({ username, pass }) => {
-    const { randomBytes, deriveKey, encryptVault } = await import("/vault.mjs");
+    const { randomBytes, deriveKey, encryptVault } = await import("/core/vault.mjs");
     const salt = randomBytes(16);
     const vault = { version: 1, profile: { version: 1, username }, entries: [{ id: "r-1", site: "Restaurado", username: "x@example.invalid", password: "ficticia", notes: "", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z" }] };
     return JSON.stringify(await encryptVault(await deriveKey(pass, salt), vault, salt));
@@ -568,7 +568,7 @@ test("restaurar una copia sin perfil no rompe el índice", async ({ page }) => {
   await twoProfiles(page);
   await page.locator("#lockButton").click();
   const backup = await page.evaluate(async (pass) => {
-    const { randomBytes, deriveKey, encryptVault } = await import("/vault.mjs");
+    const { randomBytes, deriveKey, encryptVault } = await import("/core/vault.mjs");
     const salt = randomBytes(16);
     return JSON.stringify(await encryptVault(await deriveKey(pass, salt), { version: 1, entries: [] }, salt));
   }, passwordA);

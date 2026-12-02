@@ -1,11 +1,11 @@
 // Recovery key: switch it on, generate another one or switch it off, and the v1 copy kept when migrating.
-import { createV2, FORMAT_V1, FORMAT_V2, openEnvelope, validateEnvelope } from "./vault.mjs";
-import { formatRecoveryKey, generateRecoveryBytes, normalizeRecoveryKey } from "./recovery-key.mjs";
-import { ctx, state, $, activeKeys, withStorageLock } from "./ui-context.mjs";
-import { confirmAction, showToast } from "./ui-dialogs.mjs";
-import { copySecret } from "./ui-entries.mjs";
-import { secureShuffle } from "./ui-generator.mjs";
-import { downloadEnvelope, updateExportReminder } from "./ui-backup.mjs";
+import { createV2, FORMAT_V1, FORMAT_V2, openEnvelope, validateEnvelope } from "../core/vault.mjs";
+import { formatRecoveryKey, generateRecoveryBytes, normalizeRecoveryKey } from "../core/recovery-key.mjs";
+import { ctx, state, $, activeKeys, withStorageLock } from "./context.mjs";
+import { confirmAction, showToast } from "./dialogs.mjs";
+import { copySecret } from "./entries.mjs";
+import { secureShuffle } from "./generator.mjs";
+import { downloadEnvelope, updateExportReminder } from "./backup.mjs";
 
 const V1_BACKUP_MS = 90 * 24 * 60 * 60 * 1000;
 const V1_BACKUP_FORMAT = "clavelocal-v1-backup";

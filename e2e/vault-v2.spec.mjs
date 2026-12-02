@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openEnvelope, openWithRecovery } from "../vault.mjs";
+import { openEnvelope, openWithRecovery } from "../src/core/vault.mjs";
 
 const password = "clave-ficticia-formato-dos";
 const next = "camino-luna-girasol-piedra";
@@ -9,7 +9,7 @@ const recovery = Array.from({ length: 20 }, (_, i) => (i * 29 + 7) & 255);
 async function seedV2(page) {
   await page.goto("/");
   await page.evaluate(async ({ password, recovery }) => {
-    const { createV2 } = await import("/vault.mjs");
+    const { createV2 } = await import("/core/vault.mjs");
     const entries = [{ id: "e1", site: "Sitio uno", username: "a@example.invalid", password: "contraseña-ficticia", notes: "", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z" }];
     const { envelope } = await createV2({ version: 1, profile: { version: 1, username: "Perfil v2" }, entries }, password, Uint8Array.from(recovery));
     localStorage.setItem("clavelocal.vault.v1", JSON.stringify(envelope));

@@ -5,7 +5,7 @@ test("en escritorio solo se desplaza la lista: ni la ventana ni el menú muestra
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/");
   await page.evaluate(async (password) => {
-    const { randomBytes, deriveKey, encryptVault } = await import("/vault.mjs");
+    const { randomBytes, deriveKey, encryptVault } = await import("/core/vault.mjs");
     const salt = randomBytes(16);
     const entries = Array.from({ length: 60 }, (_, index) => ({
       id: `example-${index}`, site: `Sitio ${String(index).padStart(3, "0")}`, username: `user${index}@example.invalid`, password: "contraseña-ficticia", notes: "", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z",

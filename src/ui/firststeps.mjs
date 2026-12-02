@@ -1,9 +1,9 @@
 // First steps checklist and its local progress flags.
-import { firstSteps } from "./firststeps.mjs";
-import { state, $, activeKeys } from "./ui-context.mjs";
-import { openEntryDialog } from "./ui-entries.mjs";
-import { showHealth } from "./ui-health.mjs";
-import { showSettings } from "./ui-security.mjs";
+import { firstSteps } from "../core/firststeps.mjs";
+import { state, $, activeKeys } from "./context.mjs";
+import { openEntryDialog } from "./entries.mjs";
+import { showHealth } from "./health.mjs";
+import { showSettings } from "./security.mjs";
 
 function readFlag(key) {
   try { return localStorage.getItem(key) === "1"; }

@@ -1,15 +1,15 @@
 // Restore an encrypted copy and import from other managers (CSV and Bitwarden JSON).
-import { parseCsv, planCsvImport } from "./csv.mjs";
-import { SOURCE_LABELS, detectCsvSource, isBitwardenExport, planBitwardenExport } from "./importers.mjs";
-import { cacheProfile } from "./profile.mjs";
-import { MAIN_ID, loadProfiles } from "./profiles.mjs";
-import { FORMAT_V2, MAX_FILE_BYTES, randomBytes, deriveKey, encryptVault, envelopeHasRecovery, openEnvelope, validateEnvelope } from "./vault.mjs";
-import { clearLastExport } from "./ui-backup.mjs";
-import { state, $, $$, elements, withStorageLock, persistVault, ctx } from "./ui-context.mjs";
-import { confirmAction, showToast } from "./ui-dialogs.mjs";
-import { renderEntries } from "./ui-entries.mjs";
-import { syncProfileName } from "./ui-profiles.mjs";
-import { lockVault } from "./ui-session.mjs";
+import { parseCsv, planCsvImport } from "../core/csv.mjs";
+import { SOURCE_LABELS, detectCsvSource, isBitwardenExport, planBitwardenExport } from "../core/importers.mjs";
+import { cacheProfile } from "../core/profile.mjs";
+import { MAIN_ID, loadProfiles } from "../core/profiles.mjs";
+import { FORMAT_V2, MAX_FILE_BYTES, randomBytes, deriveKey, encryptVault, envelopeHasRecovery, openEnvelope, validateEnvelope } from "../core/vault.mjs";
+import { clearLastExport } from "./backup.mjs";
+import { state, $, $$, elements, withStorageLock, persistVault, ctx } from "./context.mjs";
+import { confirmAction, showToast } from "./dialogs.mjs";
+import { renderEntries } from "./entries.mjs";
+import { syncProfileName } from "./profiles.mjs";
+import { lockVault } from "./session.mjs";
 
 let pendingImport = null;
 

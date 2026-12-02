@@ -2,6 +2,8 @@
 
 ## Para el usuario
 
+Si vienes de **0.1** (solo navegador), la bóveda de escritorio es independiente de la del navegador: exporta la copia desde el navegador y restáurala en la app, y conserva esa copia hasta verificar tus entradas. Para restaurar una copia o descargar la copia anterior sin abrir la bóveda, usa **Ayuda**, en la barra superior.
+
 La versión 0.2 no contiene actualizador: ciérrala e instala la versión actual manualmente una vez, usando el mismo usuario de Windows. Exporta antes una copia cifrada y conserva tu clave maestra. El identificador de aplicación se mantiene, por lo que una actualización normal conserva los datos locales; no desinstales ni selecciones borrar datos.
 
 Desde 0.3, el botón **Buscar actualizaciones** consulta el canal publicado. No consulta ni transmite la bóveda. Si hay una versión nueva, puedes leer sus notas en **Ver novedades**. Con la bóveda abierta puedes descargar una copia cifrada desde la misma ventana. Marca la confirmación de copia y pulsa **Instalar y reiniciar** para descargar y verificar el archivo antes de ejecutar el instalador. Si falla la comprobación o la instalación, usa **Volver a buscar**. Puedes seguir usando la app sin conexión.

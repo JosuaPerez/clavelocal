@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createClipboardCleaner } from "../clipboard.mjs";
+import { createClipboardCleaner } from "../src/core/clipboard.mjs";
 
 function setup() {
   let time = 0, value = "", blocked = 0;

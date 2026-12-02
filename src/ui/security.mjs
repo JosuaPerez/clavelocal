@@ -1,12 +1,12 @@
 // Lock settings, master key change and the previous local copy after a rekey.
-import { rekeySession, RekeyVerificationError } from "./session.mjs";
-import { DEFAULT_SETTINGS, validateSettings } from "./settings.mjs";
-import { renderMasterAssessment, updateAuthPolicy } from "./ui-auth.mjs";
-import { clearLastExport, updateExportReminder } from "./ui-backup.mjs";
-import { state, $, activeKeys, withStorageLock, persistVault, ctx } from "./ui-context.mjs";
-import { confirmAction, showToast } from "./ui-dialogs.mjs";
-import { setFlag, renderFirstSteps } from "./ui-firststeps.mjs";
-import { lockPolicy, lockVault } from "./ui-session.mjs";
+import { rekeySession, RekeyVerificationError } from "../core/session.mjs";
+import { DEFAULT_SETTINGS, validateSettings } from "../core/settings.mjs";
+import { renderMasterAssessment, updateAuthPolicy } from "./auth.mjs";
+import { clearLastExport, updateExportReminder } from "./backup.mjs";
+import { state, $, activeKeys, withStorageLock, persistVault, ctx } from "./context.mjs";
+import { confirmAction, showToast } from "./dialogs.mjs";
+import { setFlag, renderFirstSteps } from "./firststeps.mjs";
+import { lockPolicy, lockVault } from "./session.mjs";
 
 let rekeyPrevious = null;
 

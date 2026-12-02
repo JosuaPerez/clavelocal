@@ -13,7 +13,7 @@ test("los archivos JavaScript evitan patrones de ejecución dinámica", async ()
 });
 
 test("la aplicación declara una CSP estricta para alojamiento estático", async () => {
-  const html = await read("index.html");
+  const html = await read("src/index.html");
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /script-src 'self'/);
   assert.doesNotMatch(html, /unsafe-inline|unsafe-eval/);
@@ -27,4 +27,20 @@ test("el servidor limita red, rutas y tipos de contenido", async () => {
   assert.match(source, /Permissions-Policy/);
   assert.match(source, /const allowed = new Set/);
   assert.match(source, /if \(!allowed\.has\(pathname\)\)/);
+});
+
+test("cada nombre importado existe en el módulo de la app que lo exporta", async () => {
+  const modules = await appModules();
+  const { posix } = await import("node:path");
+  const missing = [];
+  for (const [path, source] of modules) {
+    for (const [, names, relative] of source.matchAll(/^import \{([^}]*)\} from "(\.\.?\/[^"]+\.mjs)";/gm)) {
+      const target = posix.join(posix.dirname(path), relative);
+      const exported = modules.get(target) ?? "";
+      for (const name of names.split(",").map((part) => part.trim().split(/\s+as\s+/)[0]).filter(Boolean)) {
+        if (!new RegExp(`^export (?:async )?(?:function|const|let|class) ${name.replace(/\$/g, "\\$")}(?![\\w$])`, "m").test(exported)) missing.push(`${path}: ${name} no se exporta en ${target}`);
+      }
+    }
+  }
+  assert.deepEqual(missing, [], missing.join("\n"));
 });

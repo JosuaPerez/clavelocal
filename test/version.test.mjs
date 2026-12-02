@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { APP_VERSION } from "../version.mjs";
+import { APP_VERSION } from "../src/core/version.mjs";
 
 // Windows checkouts may use CRLF line endings, so the patterns below accept both.
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");

@@ -1,5 +1,5 @@
 // Toast messages and the app's own confirmation dialog.
-import { $, elements } from "./ui-context.mjs";
+import { $, elements } from "./context.mjs";
 
 let toastTimer;
 

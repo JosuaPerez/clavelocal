@@ -1,7 +1,7 @@
 // Encrypted copy download and the export reminder.
-import { FORMAT_V2, validateEnvelope } from "./vault.mjs";
-import { state, $, activeKeys, ctx } from "./ui-context.mjs";
-import { showToast } from "./ui-dialogs.mjs";
+import { FORMAT_V2, validateEnvelope } from "../core/vault.mjs";
+import { state, $, activeKeys, ctx } from "./context.mjs";
+import { showToast } from "./dialogs.mjs";
 
 const EXPORT_REMINDER_MS = 30 * 24 * 60 * 60 * 1000;
 

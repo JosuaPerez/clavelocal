@@ -32,7 +32,7 @@ test("ajustes se guardan cifrados y reapertura conserva gracia; bloqueo manual i
   await configure(page, "15", "15");
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("hiddenSeconds");
   const settings = await page.evaluate(async (password) => {
-    const { openVault } = await import("/vault.mjs");
+    const { openVault } = await import("/core/vault.mjs");
     return (await openVault(password, JSON.parse(localStorage.getItem("clavelocal.vault.v1")))).vault.settings;
   }, password);
   expect(settings).toEqual({ idleMinutes: 15, hiddenSeconds: 15 });

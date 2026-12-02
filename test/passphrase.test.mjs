@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { passphraseWords } from "../wordlist-es.mjs";
-import { SEPARATORS, generatePassphrase, passphraseEntropyBits, randomIndex } from "../passphrase.mjs";
-import { assessMasterPassword } from "../strength.mjs";
+import { passphraseWords } from "../src/core/wordlist-es.mjs";
+import { SEPARATORS, generatePassphrase, passphraseEntropyBits, randomIndex } from "../src/core/passphrase.mjs";
+import { assessMasterPassword } from "../src/core/strength.mjs";
 
 test("la lista propia tiene 2.048 palabras únicas, ASCII, en minúsculas y ordenadas", () => {
   assert.equal(passphraseWords.length, 2048);
@@ -15,7 +15,7 @@ test("la lista propia tiene 2.048 palabras únicas, ASCII, en minúsculas y orde
 });
 
 test("la lista conserva su SHA-256 con finales de línea LF", async () => {
-  const source = await readFile(new URL("../wordlist-es.mjs", import.meta.url), "utf8");
+  const source = await readFile(new URL("../src/core/wordlist-es.mjs", import.meta.url), "utf8");
   assert.equal(createHash("sha256").update(source.replace(/\r\n/g, "\n")).digest("hex"),
     "e1a3a67458654c9280c9046a024b5c6acccf49a8bf0e32535464480dad5203de");
 });

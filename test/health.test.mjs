@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzeVault } from "../health.mjs";
+import { analyzeVault } from "../src/core/health.mjs";
 
 const now = Date.parse("2026-11-17T12:00:00Z");
 const day = 24 * 60 * 60 * 1000;

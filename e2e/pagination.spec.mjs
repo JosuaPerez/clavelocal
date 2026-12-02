@@ -4,7 +4,7 @@ const password = "solo-pruebas-paginacion-ficticia";
 async function openLargeVault(page) {
   await page.goto("/");
   await page.evaluate(async (password) => {
-    const { randomBytes, deriveKey, encryptVault } = await import("/vault.mjs");
+    const { randomBytes, deriveKey, encryptVault } = await import("/core/vault.mjs");
     const salt = randomBytes(16);
     const entries = Array.from({ length: 500 }, (_, index) => ({
       id: `example-${index}`, site: `Sitio ${String(index).padStart(3, "0")}`, username: `user${index}@example.invalid`, password: "contraseña-ficticia", notes: "", category: index < 400 ? "Personal" : index < 490 ? "Trabajo" : "Finanzas", favorite: index < 21, updatedAt: "2026-11-09T00:00:00Z",

@@ -1,19 +1,19 @@
 // Active profile selection, unlocking, locking and the demo session.
-import { readCachedProfile } from "./profile.mjs";
-import { MAIN_ID, profileKeys, loadProfiles, addProfile, renameProfile, setLastProfile } from "./profiles.mjs";
-import { createLockPolicy, DEFAULT_SETTINGS } from "./settings.mjs";
-import { VaultStore } from "./vault.mjs";
-import { configureAuth, resetAuthForm } from "./ui-auth.mjs";
-import { updateExportReminder } from "./ui-backup.mjs";
-import { state, $, elements, ctx } from "./ui-context.mjs";
-import { showToast } from "./ui-dialogs.mjs";
-import { renderEntries } from "./ui-entries.mjs";
-import { clearHealth } from "./ui-health.mjs";
-import { resetImports } from "./ui-import.mjs";
-import { renderProfile } from "./ui-profiles.mjs";
-import { resetChangeKeyDialog, resetRekeyRecovery } from "./ui-security.mjs";
-import { pruneV1Backup, resetRecovery } from "./ui-recovery.mjs";
-import { resetForgot } from "./ui-forgot.mjs";
+import { readCachedProfile } from "../core/profile.mjs";
+import { MAIN_ID, profileKeys, loadProfiles, addProfile, renameProfile, setLastProfile } from "../core/profiles.mjs";
+import { createLockPolicy, DEFAULT_SETTINGS } from "../core/settings.mjs";
+import { VaultStore } from "../core/vault.mjs";
+import { configureAuth, resetAuthForm } from "./auth.mjs";
+import { updateExportReminder } from "./backup.mjs";
+import { state, $, elements, ctx } from "./context.mjs";
+import { showToast } from "./dialogs.mjs";
+import { renderEntries } from "./entries.mjs";
+import { clearHealth } from "./health.mjs";
+import { resetImports } from "./import.mjs";
+import { renderProfile } from "./profiles.mjs";
+import { resetChangeKeyDialog, resetRekeyRecovery } from "./security.mjs";
+import { pruneV1Backup, resetRecovery } from "./recovery.mjs";
+import { resetForgot } from "./forgot.mjs";
 
 export const lockPolicy = createLockPolicy({ lock: (message) => lockVault(message) });
 
