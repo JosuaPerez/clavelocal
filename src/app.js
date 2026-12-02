@@ -111,10 +111,17 @@ function bindEvents() {
   $("#authUsername").addEventListener("input", updateAuthPolicy);
   elements.lockButton.addEventListener("click", () => lockVault());
   $("#switchUserButton").addEventListener("click", () => lockVault("Elige con quién entrar"));
-  $$("[data-reveal]").forEach((button) => button.addEventListener("click", () => {
-    const input = document.getElementById(button.dataset.reveal);
-    input.type = input.type === "password" ? "text" : "password";
-  }));
+  $$("[data-reveal]").forEach((button) => {
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.dataset.reveal);
+      const showing = input.type === "password";
+      input.type = showing ? "text" : "password";
+      button.setAttribute("aria-pressed", String(showing));
+      const base = button.getAttribute("aria-label") || "Mostrar";
+      button.setAttribute("aria-label", base.replace(/^Ocultar/, "Mostrar").replace(/^Mostrar( u ocultar)?/, showing ? "Ocultar" : "Mostrar"));
+    });
+  });
   $$("[data-view]").forEach((button) => button.addEventListener("click", () => setFilter(button.dataset.view)));
   $("#newEntryButton").addEventListener("click", () => openEntryDialog());
   $("#emptyNewButton").addEventListener("click", () => openEntryDialog());

@@ -97,14 +97,15 @@ function renderCategoryNav() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = `nav-item${state.filter === category ? " active" : ""}`;
-    const icon = document.createElement("span"); icon.className = "nav-icon"; icon.textContent = "·";
+    button.setAttribute("aria-pressed", String(state.filter === category));
+    const icon = document.createElement("span"); icon.className = "nav-icon"; icon.setAttribute("aria-hidden","true"); icon.textContent = "•";
     const label = document.createElement("span"); label.textContent = category;
     const count = document.createElement("b"); count.textContent = String(counts.get(category) || 0);
     button.append(icon, label, count);
     button.addEventListener("click", () => setFilter(category));
     elements.categoryNav.append(button);
   }
-  $$("[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === state.filter));
+  $$("[data-view]").forEach((button) => { const on = button.dataset.view === state.filter; button.classList.toggle("active", on); button.setAttribute("aria-pressed", String(on)); });
 }
 
 export function setFilter(filter) {
