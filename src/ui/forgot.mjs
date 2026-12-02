@@ -1,13 +1,13 @@
 // «Olvidé mi clave»: open with the recovery key, set a new master password at once and rotate the data key.
-import { assessMasterPassword } from "./strength.mjs";
-import { createV2, envelopeHasRecovery, openWithRecovery } from "./vault.mjs";
-import { parseRecoveryKey, RecoveryKeyFormatError } from "./recovery-key.mjs";
-import { ctx, state, $, activeKeys, withStorageLock } from "./ui-context.mjs";
-import { confirmAction, showToast } from "./ui-dialogs.mjs";
-import { renderMasterAssessment, resetAuthForm } from "./ui-auth.mjs";
-import { showRecovery } from "./ui-recovery.mjs";
-import { showRekeyRecovery } from "./ui-security.mjs";
-import { unlockUi } from "./ui-session.mjs";
+import { assessMasterPassword } from "../core/strength.mjs";
+import { createV2, envelopeHasRecovery, openWithRecovery } from "../core/vault.mjs";
+import { parseRecoveryKey, RecoveryKeyFormatError } from "../core/recovery-key.mjs";
+import { ctx, state, $, activeKeys, withStorageLock } from "./context.mjs";
+import { confirmAction, showToast } from "./dialogs.mjs";
+import { renderMasterAssessment, resetAuthForm } from "./auth.mjs";
+import { showRecovery } from "./recovery.mjs";
+import { showRekeyRecovery } from "./security.mjs";
+import { unlockUi } from "./session.mjs";
 
 // The decrypted vault between both steps. It never becomes a session until a new master password is saved.
 let pending = null;

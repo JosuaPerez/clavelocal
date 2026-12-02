@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RECOVERY_BYTES, RecoveryKeyFormatError, formatRecoveryKey, generateRecoveryBytes, normalizeRecoveryKey, parseRecoveryKey } from "../recovery-key.mjs";
+import { RECOVERY_BYTES, RecoveryKeyFormatError, formatRecoveryKey, generateRecoveryBytes, normalizeRecoveryKey, parseRecoveryKey } from "../src/core/recovery-key.mjs";
 
 const fixed = Uint8Array.from({ length: RECOVERY_BYTES }, (_, i) => (i * 37 + 11) & 255);
 

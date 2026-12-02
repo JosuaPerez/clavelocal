@@ -1,8 +1,8 @@
 // Read-only vault health view.
-import { analyzeVault } from "./health.mjs";
-import { state, $, activeKeys, ctx } from "./ui-context.mjs";
-import { openEntryDialog } from "./ui-entries.mjs";
-import { setFlag, renderFirstSteps } from "./ui-firststeps.mjs";
+import { analyzeVault } from "../core/health.mjs";
+import { state, $, activeKeys, ctx } from "./context.mjs";
+import { openEntryDialog } from "./entries.mjs";
+import { setFlag, renderFirstSteps } from "./firststeps.mjs";
 
 export function clearHealth() {
   for (const id of ["healthWeak", "healthReused", "healthStale"]) $(`#${id}`).replaceChildren();

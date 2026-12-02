@@ -2,10 +2,10 @@
 // A failure prints the seed and iteration; rerun with CLAVELOCAL_FUZZ_SEED=<seed> to reproduce.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv, planCsvImport } from "../csv.mjs";
-import { planBitwardenExport, detectCsvSource } from "../importers.mjs";
-import { createV2, encryptVault, deriveKey, openEnvelope, validateEnvelope, validateVault } from "../vault.mjs";
-import { parseRecoveryKey, RecoveryKeyFormatError, generateRecoveryBytes } from "../recovery-key.mjs";
+import { parseCsv, planCsvImport } from "../src/core/csv.mjs";
+import { planBitwardenExport, detectCsvSource } from "../src/core/importers.mjs";
+import { createV2, encryptVault, deriveKey, openEnvelope, validateEnvelope, validateVault } from "../src/core/vault.mjs";
+import { parseRecoveryKey, RecoveryKeyFormatError, generateRecoveryBytes } from "../src/core/recovery-key.mjs";
 
 const SEED = Number(process.env.CLAVELOCAL_FUZZ_SEED ?? 20261201);
 const ROUNDS = Number(process.env.CLAVELOCAL_FUZZ_ROUNDS ?? 400);

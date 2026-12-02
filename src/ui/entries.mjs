@@ -1,10 +1,10 @@
 // Entry list, filters, pagination, editor, favorites and secret copy.
-import { createClipboardCleaner } from "./clipboard.mjs";
-import { describeEntryPassword } from "./strength.mjs";
-import { PAGE_SIZE, state, $, $$, elements, persistVault } from "./ui-context.mjs";
-import { confirmAction, showToast } from "./ui-dialogs.mjs";
-import { renderFirstSteps } from "./ui-firststeps.mjs";
-import { generatePassword } from "./ui-generator.mjs";
+import { createClipboardCleaner } from "../core/clipboard.mjs";
+import { describeEntryPassword } from "../core/strength.mjs";
+import { PAGE_SIZE, state, $, $$, elements, persistVault } from "./context.mjs";
+import { confirmAction, showToast } from "./dialogs.mjs";
+import { renderFirstSteps } from "./firststeps.mjs";
+import { generatePassword } from "./generator.mjs";
 
 function createButton(label, iconPath, handler, className = "") {
   const button = document.createElement("button");

@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { validateProfile, normalizeUsername } from "../profile.mjs";
-import { deriveKey, encryptVault, openVault, randomBytes } from "../vault.mjs";
+import { validateProfile, normalizeUsername } from "../src/core/profile.mjs";
+import { deriveKey, encryptVault, openVault, randomBytes } from "../src/core/vault.mjs";
 
 const source = await readFile(new URL("compat/v0.3.2-functions.js", import.meta.url), "utf8");
 const entry = { id: "test-1", site: "Ejemplo", username: "demo@example.invalid", password: "ficticia", notes: "", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z" };

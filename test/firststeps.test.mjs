@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { firstSteps } from "../firststeps.mjs";
+import { firstSteps } from "../src/core/firststeps.mjs";
 
 test("sin nada hecho, los tres pasos están pendientes", () => {
   const result = firstSteps();

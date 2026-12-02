@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeUsername, validateProfile, cacheProfile, readCachedProfile, PROFILE_KEY } from "../profile.mjs";
-import { deriveKey, randomBytes, encryptVault, openVault } from "../vault.mjs";
+import { normalizeUsername, validateProfile, cacheProfile, readCachedProfile, PROFILE_KEY } from "../src/core/profile.mjs";
+import { deriveKey, randomBytes, encryptVault, openVault } from "../src/core/vault.mjs";
 test("normaliza un usuario local y rechaza HTML, controles y nombres largos", () => {
   assert.equal(normalizeUsername("  Josua Pérez  "), "Josua Pérez");
   for (const value of ["", "a", "<img src=x>", "ab\ncd", "a".repeat(41), "👾test"]) assert.throws(() => normalizeUsername(value));

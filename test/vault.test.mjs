@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { VaultStore, STORAGE_KEY, deriveKey, encryptVault, openVault, randomBytes, validateEnvelope } from "../vault.mjs";
+import { VaultStore, STORAGE_KEY, deriveKey, encryptVault, openVault, randomBytes, validateEnvelope } from "../src/core/vault.mjs";
 
 const password = "solo-pruebas-no-es-una-clave-real";
 const vault = { version: 1, entries: [{ id: "test-1", site: "<img src=x onerror=alert(1)>", username: "test@example.invalid", password: "ficticia", notes: "", category: "Personal", favorite: false, updatedAt: "2026-11-09T00:00:00Z" }] };

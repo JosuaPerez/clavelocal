@@ -1,7 +1,7 @@
 // Password and passphrase generator.
-import { generatePassphrase, passphraseEntropyBits } from "./passphrase.mjs";
-import { passphraseWords } from "./wordlist-es.mjs";
-import { $, elements } from "./ui-context.mjs";
+import { generatePassphrase, passphraseEntropyBits } from "../core/passphrase.mjs";
+import { passphraseWords } from "../core/wordlist-es.mjs";
+import { $, elements } from "./context.mjs";
 
 function unbiasedIndex(max) {
   const limit = Math.floor(256 / max) * max;

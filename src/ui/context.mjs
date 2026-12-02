@@ -1,6 +1,6 @@
 // Shared state, DOM lookups and the vault write path used by every UI module.
-import { MAIN_ID, profileKeys } from "./profiles.mjs";
-import { sealEnvelope, VaultStore } from "./vault.mjs";
+import { MAIN_ID, profileKeys } from "../core/profiles.mjs";
+import { sealEnvelope, VaultStore } from "../core/vault.mjs";
 
 // The shared mutable state lives in one object: imported bindings cannot be reassigned.
 export const ctx = {

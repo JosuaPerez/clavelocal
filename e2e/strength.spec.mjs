@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { deriveKey, encryptVault, randomBytes, STORAGE_KEY } from "../vault.mjs";
+import { deriveKey, encryptVault, randomBytes, STORAGE_KEY } from "../src/core/vault.mjs";
 
 test("crear exige una clave menos predecible y guardar una entrada débil sigue permitido", async ({ page }) => {
   await page.goto("/");

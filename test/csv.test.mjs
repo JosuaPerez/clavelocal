@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv, planCsvImport } from "../csv.mjs";
+import { parseCsv, planCsvImport } from "../src/core/csv.mjs";
 const empty = { version: 1, entries: [] };
 test("Chrome/Brave: BOM, comas, comillas, CRLF, notas multilínea y espacios en contraseña", () => {
   const parsed = parseCsv('\uFEFFname,url,username,password,note\r\n"Correo, personal",https://example.invalid,ana@example.invalid,"  prueba,""123""  ","línea 1\n línea 2"\r\n');

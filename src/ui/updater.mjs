@@ -1,8 +1,8 @@
 // Desktop update dialog (Tauri only).
-import { exportVault } from "./ui-backup.mjs";
-import { state, $, ctx } from "./ui-context.mjs";
-import { showToast } from "./ui-dialogs.mjs";
-import { lockVault } from "./ui-session.mjs";
+import { exportVault } from "./backup.mjs";
+import { state, $, ctx } from "./context.mjs";
+import { showToast } from "./dialogs.mjs";
+import { lockVault } from "./session.mjs";
 
 let updateInProgress = false;
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { assessMasterPassword, describeEntryPassword } from "../strength.mjs";
+import { assessMasterPassword, describeEntryPassword } from "../src/core/strength.mjs";
 
 test("rechaza claves comunes y sus variantes, secuencias y repeticiones", () => {
   const rejected = [
@@ -47,7 +47,7 @@ test("el mínimo cuenta caracteres visibles, incluso con emojis compuestos", () 
 });
 
 test("la lista propia conserva su SHA-256 con finales de línea LF", async () => {
-  const source = await readFile(new URL("../common-passwords.mjs", import.meta.url), "utf8");
+  const source = await readFile(new URL("../src/core/common-passwords.mjs", import.meta.url), "utf8");
   assert.equal(createHash("sha256").update(source.replace(/\r\n/g, "\n")).digest("hex"),
     "43451a00985d81d26ac644e528fd5b61472d384e06b88c44f49d01d18b1a2dbc");
 });

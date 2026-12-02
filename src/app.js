@@ -1,26 +1,26 @@
 "use strict";
 
 // Entry point: wires every UI module to its controls and opens the last used profile.
-import { PROFILE_KEY } from "./profile.mjs";
-import { PROFILES_KEY, MAIN_ID, loadProfiles } from "./profiles.mjs";
-import { describeEntryPassword } from "./strength.mjs";
-import { validateEnvelope } from "./vault.mjs";
-import { APP_VERSION } from "./version.mjs";
-import { chooseProfile, startAddProfile, cancelAddProfile, configureAuth, clearSuggestion, suggestPassphrase, updateAuthPolicy, handleAuth } from "./ui-auth.mjs";
-import { updateExportReminder, exportVault, downloadEnvelope } from "./ui-backup.mjs";
-import { state, $, $$, elements, activeKeys, ctx } from "./ui-context.mjs";
-import { showToast } from "./ui-dialogs.mjs";
-import { renderEntries, setFilter, openEntryDialog, saveEntry, clipboardCleaner, copySecret } from "./ui-entries.mjs";
-import { setFlag, renderFirstSteps } from "./ui-firststeps.mjs";
-import { refreshGeneratedPassword, openGenerator } from "./ui-generator.mjs";
-import { clearHealth, HEALTH_TABS, selectHealthTab, showHealth } from "./ui-health.mjs";
-import { importVault, clearCsv, confirmCsv, confirmImport, resetPendingImport, chooseImportFile } from "./ui-import.mjs";
-import { showProfileDialog, showDeleteProfileDialog, updateDeleteConfirm, confirmDeleteProfile, saveProfile } from "./ui-profiles.mjs";
-import { showSettings, saveSettings, updateChangeKeyPolicy, resetChangeKeyDialog, showChangeKey, saveChangeKey, deleteRekeyBackup } from "./ui-security.mjs";
-import { lockPolicy, selectProfile, lockVault, resetInactivityTimer, startDemo, dropStaleProfile } from "./ui-session.mjs";
-import { setupUpdater } from "./ui-updater.mjs";
-import { bindRecoveryEvents } from "./ui-recovery.mjs";
-import { bindForgotEvents } from "./ui-forgot.mjs";
+import { PROFILE_KEY } from "./core/profile.mjs";
+import { PROFILES_KEY, MAIN_ID, loadProfiles } from "./core/profiles.mjs";
+import { describeEntryPassword } from "./core/strength.mjs";
+import { validateEnvelope } from "./core/vault.mjs";
+import { APP_VERSION } from "./core/version.mjs";
+import { chooseProfile, startAddProfile, cancelAddProfile, configureAuth, clearSuggestion, suggestPassphrase, updateAuthPolicy, handleAuth } from "./ui/auth.mjs";
+import { updateExportReminder, exportVault, downloadEnvelope } from "./ui/backup.mjs";
+import { state, $, $$, elements, activeKeys, ctx } from "./ui/context.mjs";
+import { showToast } from "./ui/dialogs.mjs";
+import { renderEntries, setFilter, openEntryDialog, saveEntry, clipboardCleaner, copySecret } from "./ui/entries.mjs";
+import { setFlag, renderFirstSteps } from "./ui/firststeps.mjs";
+import { refreshGeneratedPassword, openGenerator } from "./ui/generator.mjs";
+import { clearHealth, HEALTH_TABS, selectHealthTab, showHealth } from "./ui/health.mjs";
+import { importVault, clearCsv, confirmCsv, confirmImport, resetPendingImport, chooseImportFile } from "./ui/import.mjs";
+import { showProfileDialog, showDeleteProfileDialog, updateDeleteConfirm, confirmDeleteProfile, saveProfile } from "./ui/profiles.mjs";
+import { showSettings, saveSettings, updateChangeKeyPolicy, resetChangeKeyDialog, showChangeKey, saveChangeKey, deleteRekeyBackup } from "./ui/security.mjs";
+import { lockPolicy, selectProfile, lockVault, resetInactivityTimer, startDemo, dropStaleProfile } from "./ui/session.mjs";
+import { setupUpdater } from "./ui/updater.mjs";
+import { bindRecoveryEvents } from "./ui/recovery.mjs";
+import { bindForgotEvents } from "./ui/forgot.mjs";
 
 function bindEvents() {
   $("#settingsButton").addEventListener("click", showSettings);

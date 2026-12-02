@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, validateSettings, createLockPolicy } from "../settings.mjs";
-import { validateVault, deriveKey, encryptVault, openVault, randomBytes } from "../vault.mjs";
+import { DEFAULT_SETTINGS, validateSettings, createLockPolicy } from "../src/core/settings.mjs";
+import { validateVault, deriveKey, encryptVault, openVault, randomBytes } from "../src/core/vault.mjs";
 
 function setup(settings) {
   let time = 0, nextId = 0;

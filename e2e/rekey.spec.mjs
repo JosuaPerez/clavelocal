@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openVault, STORAGE_KEY } from "../vault.mjs";
+import { openVault, STORAGE_KEY } from "../src/core/vault.mjs";
 
 const current = "clave-ficticia-cielo-azul";
 const next = "camino-luna-girasol-piedra";

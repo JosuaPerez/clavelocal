@@ -8,15 +8,17 @@ Gestor y generador de contraseñas **local**: sin cuentas, sin servidor y sin si
 
 ## Lo que más interesa revisar (por prioridad)
 
-1. **Formato de bóveda y cifrado** — `vault.mjs`, `session.mjs`.
+Las rutas son relativas a `src/`: la lógica está en `core/` y la interfaz en `ui/`.
+
+1. **Formato de bóveda y cifrado** — `core/vault.mjs`, `core/session.mjs`.
    - `clavelocal-v1`: AES-256-GCM con clave derivada por PBKDF2-SHA256 (600.000 iteraciones; se migra desde 310.000).
    - `clavelocal-v2` (0.8.0): una clave de datos aleatoria cifra la bóveda y queda envuelta por la clave maestra (PBKDF2) y, opcionalmente, por una clave de recuperación (HKDF). Diseño en el [ADR 0003](../adr/0003-perfiles-y-clave-de-recuperacion.md); decisiones de implementación en su sección «Decisiones de implementación (entrega 2)».
    - Preguntas concretas: validación estricta del sobre antes de derivar; separación de AAD por tipo de envoltura; ausencia de compromiso de clave en GCM (ver la auditoría interna); manejo de los bytes de la clave de datos; rotación al usar o regenerar la recuperación.
-2. **Clave de recuperación** — `recovery-key.mjs`, `ui-recovery.mjs`, `ui-forgot.mjs`. 160 bits en base32 de Crockford con carácter de verificación; nunca se guarda; activar, regenerar y desactivar piden la clave maestra; «Olvidé mi clave» obliga a fijar una clave nueva y rota la clave de datos.
-3. **Escrituras y concurrencia** — `VaultStore` en `vault.mjs` (compare-and-swap, copia `.previous`), Web Locks y eventos `storage` entre pestañas (`ui-context.mjs`, `ui-session.mjs`, `app.js`).
-4. **Datos externos** — restauración de copias (`ui-import.mjs`), CSV (`csv.mjs`) y JSON de Bitwarden (`importers.mjs`). Hay *fuzzing* con semilla en `test/fuzz.test.mjs`.
+2. **Clave de recuperación** — `core/recovery-key.mjs`, `ui/recovery.mjs`, `ui/forgot.mjs`. 160 bits en base32 de Crockford con carácter de verificación; nunca se guarda; activar, regenerar y desactivar piden la clave maestra; «Olvidé mi clave» obliga a fijar una clave nueva y rota la clave de datos.
+3. **Escrituras y concurrencia** — `VaultStore` en `core/vault.mjs` (compare-and-swap, copia `.previous`), Web Locks y eventos `storage` entre pestañas (`ui/context.mjs`, `ui/session.mjs`, `app.js`).
+4. **Datos externos** — restauración de copias (`ui/import.mjs`), CSV (`core/csv.mjs`) y JSON de Bitwarden (`core/importers.mjs`). Hay *fuzzing* con semilla en `test/fuzz.test.mjs`.
 5. **Parte nativa y actualizador** — `src-tauri/src/main.rs` (tres comandos IPC: `check_update`, `install_update`, `copy_secret`), `src-tauri/src/clipboard.rs` (Win32 con `unsafe`), `tauri.conf.json` (CSP, `capabilities: []`, actualizador con `requireSignedVersion` y sin *downgrades*). Proceso de firma en [UPDATES.md](../UPDATES.md).
-6. **Modo navegador local** — `server.mjs` (puerto fijo, comprobación de `Host`, lista cerrada de rutas).
+6. **Modo navegador local** — `server.mjs` en la raíz del repositorio (puerto fijo, comprobación de `Host`, lista cerrada de rutas dentro de `src/`).
 
 ## Fuera de alcance
 

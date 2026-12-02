@@ -4,9 +4,9 @@ import { readFile } from "node:fs/promises";
 import {
   FORMAT_V1, FORMAT_V2, MAX_FILE_BYTES, STORAGE_KEY, VaultStore, createV2, envelopeHasRecovery, openEnvelope, openVault,
   openWithRecovery, rewrapMaster, sealEnvelope, validateEnvelope,
-} from "../vault.mjs";
-import { openSession, rekeySession } from "../session.mjs";
-import { generateRecoveryBytes } from "../recovery-key.mjs";
+} from "../src/core/vault.mjs";
+import { openSession, rekeySession } from "../src/core/session.mjs";
+import { generateRecoveryBytes } from "../src/core/recovery-key.mjs";
 
 const password = "golden-ficticia-no-usar-en-la-vida-real";
 const next = "nube-camino-faro-ficticio";

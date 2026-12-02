@@ -1,10 +1,10 @@
 // «Mi perfil»: rename, keep the index in sync and delete a user.
-import { normalizeUsername, cacheProfile } from "./profile.mjs";
-import { DuplicateNameError, MAIN_ID, profileKeys, loadProfiles, renameProfile, removeProfile } from "./profiles.mjs";
-import { resetAuthForm } from "./ui-auth.mjs";
-import { state, $, elements, withStorageLock, persistVault, ctx } from "./ui-context.mjs";
-import { showToast } from "./ui-dialogs.mjs";
-import { selectProfile, activeProfileName, lockVault } from "./ui-session.mjs";
+import { normalizeUsername, cacheProfile } from "../core/profile.mjs";
+import { DuplicateNameError, MAIN_ID, profileKeys, loadProfiles, renameProfile, removeProfile } from "../core/profiles.mjs";
+import { resetAuthForm } from "./auth.mjs";
+import { state, $, elements, withStorageLock, persistVault, ctx } from "./context.mjs";
+import { showToast } from "./dialogs.mjs";
+import { selectProfile, activeProfileName, lockVault } from "./session.mjs";
 
 export function renderProfile() {
   const profile = state.vault.profile;
