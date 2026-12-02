@@ -1,6 +1,6 @@
 # ADR 0003 · Varios perfiles locales y clave de recuperación
 
-**Estado:** entrega 1 (perfiles) implementada en 0.7.0; entrega 2 (clave de recuperación y formato `v2`) implementada para 0.8.0, pendiente de la revisión de seguridad independiente antes de publicar. La entrega 1 no cambia el formato `clavelocal-v1` ni el cifrado. Una diferencia respecto al diseño: el índice guarda solo `{id, name}` y la clave de almacenamiento se deriva del id.
+**Estado:** entrega 1 (perfiles) implementada en 0.7.0; entrega 2 (clave de recuperación y formato `v2`) publicada en 0.8.0. **Decisión del propietario (2026-12-02):** publicar 0.8.0 como versión experimental sin esperar la revisión de seguridad independiente que pedía el punto 8, porque no hay una fecha para conseguirla; la revisión sigue pendiente ([#73](https://github.com/JosuaPerez/clavelocal/issues/73)), las notas de la versión y el README lo dicen, y sus hallazgos se corregirán en una 0.8.x. Hecho antes de publicar: auditoría interna con fuzzing ([informe](../security/AUDITORIA-INTERNA-2026-12.md)). La entrega 1 no cambia el formato `clavelocal-v1` ni el cifrado. Una diferencia respecto al diseño: el índice guarda solo `{id, name}` y la clave de almacenamiento se deriva del id.
 
 ## Intención
 

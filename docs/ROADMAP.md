@@ -9,11 +9,11 @@ La hoja de ruta es orientativa. Las decisiones se discuten en issues públicos y
 - **0.5–0.6 · Uso diario:** recordatorio de copia, salud de la bóveda, generador de frases en español, importación desde Bitwarden, KeePassXC, 1Password y Chrome, interfaz renovada con tema claro y oscuro.
 - **0.7 · Varios usuarios** en el mismo equipo, cada uno con su bóveda.
 
-## En curso: 0.8
+- **0.8 · Clave de recuperación** con el formato `v2` ([ADR 0003](adr/0003-perfiles-y-clave-de-recuperacion.md)), auditoría interna y [alcance para auditores](security/ALCANCE-AUDITORIA.md).
 
-- Clave de recuperación con el formato `v2` ([ADR 0003](adr/0003-perfiles-y-clave-de-recuperacion.md)): implementada.
-- Auditoría interna y documento de [alcance para auditores](security/ALCANCE-AUDITORIA.md): hecho.
-- **Pendiente antes de publicar:** revisión de seguridad independiente del formato `v2` ([#73](https://github.com/JosuaPerez/clavelocal/issues/73)).
+## Pendiente de 0.8
+
+- **Revisión de seguridad independiente** del formato `v2` ([#73](https://github.com/JosuaPerez/clavelocal/issues/73)). La 0.8.0 se publicó como experimental sin ella; si la revisión encuentra problemas, se corregirán en una 0.8.x.
 
 ## Siguiente
 
