@@ -78,7 +78,7 @@
               </div>
             </div>
             <p id="authError" class="form-error" role="alert"></p>
-            <button class="primary-button full" id="authSubmit" type="submit">Crear bóveda <span>→</span></button>
+            <button class="primary-button full" id="authSubmit" type="submit">Crear bóveda <span aria-hidden="true">→</span></button>
           </form>
           <div class="profile-actions">
             <button class="text-button" id="addProfileButton" type="button" hidden>Añadir usuario</button>
@@ -96,12 +96,12 @@
         <aside class="sidebar glass-panel">
           <div>
             <p class="section-label">Bóveda</p>
-            <nav>
-              <button class="nav-item active" type="button" data-view="all"><span class="nav-icon">▦</span> Todas <b id="allCount">0</b></button>
-              <button class="nav-item" type="button" data-view="favorites"><span class="nav-icon">♡</span> Favoritas <b id="favoriteCount">0</b></button>
+            <nav aria-label="Vistas de la bóveda">
+              <button class="nav-item active" type="button" data-view="all" aria-pressed="true"><span class="nav-icon" aria-hidden="true">▦</span> Todas <b id="allCount">0</b></button>
+              <button class="nav-item" type="button" data-view="favorites" aria-pressed="false"><span class="nav-icon" aria-hidden="true">♡</span> Favoritas <b id="favoriteCount">0</b></button>
             </nav>
-            <p class="section-label category-label">Categorías</p>
-            <nav id="categoryNav"></nav>
+            <p class="section-label category-label" id="categoryNavLabel">Categorías</p>
+            <nav id="categoryNav" aria-labelledby="categoryNavLabel"></nav>
           </div>
           <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="sidebarFooter">Seguridad, copias y cuenta <span aria-hidden="true">▾</span></button>
           <div class="sidebar-footer" id="sidebarFooter">
@@ -163,10 +163,10 @@
 
           <div class="search-row">
             <div class="search-box">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
-              <input id="searchInput" type="search" placeholder="Buscar por sitio o usuario…" autocomplete="off">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+              <input id="searchInput" type="search" placeholder="Buscar por sitio o usuario…" autocomplete="off" aria-label="Buscar contraseñas">
             </div>
-            <button class="generator-shortcut" id="openGeneratorButton" type="button"><span>✦</span> Generador</button>
+            <button class="generator-shortcut" id="openGeneratorButton" type="button"><span aria-hidden="true">✦</span> Generador</button>
           </div>
 
           <div id="entryList" class="entry-list" aria-live="polite" tabindex="-1"></div>
@@ -175,7 +175,7 @@
             <div class="page-actions"><button type="button" class="secondary-button" data-page-step="-1" aria-controls="entryList">← Anterior</button><button type="button" class="secondary-button" data-page-step="1" aria-controls="entryList">Siguiente →</button></div>
           </nav>
           <div id="emptyState" class="empty-state">
-            <div class="empty-orbit"><span>＋</span></div>
+            <div class="empty-orbit"><span aria-hidden="true">＋</span></div>
             <h3 id="emptyStateTitle">Tu bóveda está esperando</h3>
             <p id="emptyStateDescription">Crea tu primera contraseña segura y tenla siempre a mano.</p>
             <button class="primary-button" id="emptyNewButton" type="button">Crear primera contraseña</button>
@@ -184,9 +184,9 @@
       </section>
     </main>
 
-    <dialog id="helpDialog" class="app-dialog">
+    <dialog id="helpDialog" class="app-dialog" aria-labelledby="helpTitle">
       <div class="help-content">
-        <div class="dialog-header"><h2>Ayuda y recuperación</h2><button id="closeHelp" type="button" class="dialog-close" aria-label="Cerrar ayuda">×</button></div>
+        <div class="dialog-header"><h2 id="helpTitle">Ayuda y recuperación</h2><button id="closeHelp" type="button" class="dialog-close" aria-label="Cerrar ayuda">×</button></div>
         <p>La bóveda se guarda en este navegador o en la aplicación de este usuario. Exporta una copia cifrada: borrar los datos del navegador o de la app también puede borrar la bóveda.</p>
         <div class="recovery-actions"><button class="secondary-button" id="restoreButton" type="button">Restaurar copia cifrada</button><button class="secondary-button" id="previousBackupButton" type="button">Descargar copia anterior</button></div>
         <p>Las copias requieren su clave maestra. No podemos recuperarla ni desbloquear una bóveda sin ella.</p>
@@ -229,15 +229,15 @@
           <div class="health-meter" aria-hidden="true"><span id="healthMeter"></span></div>
           <p id="healthSummary" class="health-summary" role="status" aria-live="polite"></p>
           <div class="health-tabs" role="tablist" aria-label="Tipos de aviso">
-            <button id="healthTabReused" class="health-tab" type="button" role="tab" aria-controls="healthPanelReused" aria-selected="false">Repetidas <b id="healthCountReused">0</b></button>
-            <button id="healthTabWeak" class="health-tab" type="button" role="tab" aria-controls="healthPanelWeak" aria-selected="false">Cortas o predecibles <b id="healthCountWeak">0</b></button>
-            <button id="healthTabStale" class="health-tab" type="button" role="tab" aria-controls="healthPanelStale" aria-selected="false">Sin editar <b id="healthCountStale">0</b></button>
+            <button id="healthTabReused" class="health-tab" type="button" role="tab" aria-controls="healthPanelReused" aria-selected="false" tabindex="-1">Repetidas <b id="healthCountReused">0</b></button>
+            <button id="healthTabWeak" class="health-tab" type="button" role="tab" aria-controls="healthPanelWeak" aria-selected="false" tabindex="-1">Cortas o predecibles <b id="healthCountWeak">0</b></button>
+            <button id="healthTabStale" class="health-tab" type="button" role="tab" aria-controls="healthPanelStale" aria-selected="false" tabindex="-1">Sin editar <b id="healthCountStale">0</b></button>
           </div>
         </header>
         <div class="health-body">
-          <section id="healthPanelReused" role="tabpanel" aria-labelledby="healthTabReused" hidden><div id="healthReused"></div></section>
-          <section id="healthPanelWeak" role="tabpanel" aria-labelledby="healthTabWeak" hidden><ul id="healthWeak" class="health-list"></ul></section>
-          <section id="healthPanelStale" role="tabpanel" aria-labelledby="healthTabStale" hidden><ul id="healthStale" class="health-list"></ul></section>
+          <section id="healthPanelReused" role="tabpanel" aria-labelledby="healthTabReused" tabindex="0" hidden><div id="healthReused"></div></section>
+          <section id="healthPanelWeak" role="tabpanel" aria-labelledby="healthTabWeak" tabindex="0" hidden><ul id="healthWeak" class="health-list"></ul></section>
+          <section id="healthPanelStale" role="tabpanel" aria-labelledby="healthTabStale" tabindex="0" hidden><ul id="healthStale" class="health-list"></ul></section>
         </div>
         <footer class="health-foot">
           <p class="microcopy">Revisión hecha en este equipo, sin enviar nada. Detecta patrones evidentes; no mide la fortaleza real ni comprueba filtraciones en otros servicios.</p>
@@ -345,10 +345,10 @@
       </form>
     </dialog>
 
-    <dialog id="profileDialog" class="app-dialog">
+    <dialog id="profileDialog" class="app-dialog" aria-labelledby="profileTitle">
       <form id="profileForm" novalidate>
         
-        <h2>Un espacio a tu nombre</h2>
+        <h2 id="profileTitle">Un espacio a tu nombre</h2>
         <p id="profileDescription"></p>
         <label for="profileUsername">Nombre de usuario</label>
         <input id="profileUsername" type="text" autocomplete="username" minlength="2" maxlength="40" required>
@@ -384,7 +384,7 @@
       </form>
     </dialog>
 
-    <dialog id="csvDialog" class="app-dialog">
+    <dialog id="csvDialog" class="app-dialog" aria-labelledby="csvTitle">
       <form id="csvForm">
         <h2 id="csvTitle">Importar desde otro gestor</h2>
         <p>Revisa el resumen. Añadiremos las entradas nuevas sin reemplazar las actuales. Las contraseñas se cifran en este equipo; no se envían a ningún servidor.</p>
@@ -400,9 +400,9 @@
       </form>
     </dialog>
 
-    <dialog id="importDialog" class="app-dialog">
+    <dialog id="importDialog" class="app-dialog" aria-labelledby="importTitle">
       <form id="importForm">
-        <h2>Verificar copia antes de restaurar</h2>
+        <h2 id="importTitle">Verificar copia antes de restaurar</h2>
         <p>Introduce la clave maestra de la copia. Solo reemplazaremos la bóveda actual después de verificarla y confirmar contigo.</p>
         <label for="importPassword">Clave maestra de la copia</label>
         <input id="importPassword" type="password" autocomplete="off" required>
@@ -411,7 +411,7 @@
       </form>
     </dialog>
 
-    <dialog id="entryDialog" class="app-dialog">
+    <dialog id="entryDialog" class="app-dialog" aria-labelledby="entryDialogTitle">
       <form id="entryForm" method="dialog" novalidate>
         <div class="dialog-header"><div><p class="card-kicker">Bóveda</p><h2 id="entryDialogTitle">Nueva contraseña</h2></div><button class="dialog-close" value="cancel" aria-label="Cerrar" formnovalidate>×</button></div>
         <input id="entryId" type="hidden">
@@ -428,26 +428,26 @@
       </form>
     </dialog>
 
-    <dialog id="generatorDialog" class="app-dialog generator-dialog">
+    <dialog id="generatorDialog" class="app-dialog generator-dialog" aria-labelledby="generatorTitle">
       <form method="dialog">
-        <div class="dialog-header"><div><h2>Una clave difícil de adivinar</h2></div><button class="dialog-close" value="cancel" aria-label="Cerrar">×</button></div>
+        <div class="dialog-header"><div><h2 id="generatorTitle">Una clave difícil de adivinar</h2></div><button class="dialog-close" value="cancel" aria-label="Cerrar">×</button></div>
         <div class="generated-output"><output id="generatedPassword"></output><button id="copyGeneratedButton" type="button" aria-label="Copiar contraseña">Copiar</button></div>
         <div class="strength-line generator-strength"><span id="generatorStrengthFill"></span><small id="generatorStrengthLabel"></small></div>
         <fieldset class="generator-mode">
           <legend class="sr-only">Tipo de clave</legend>
           <div class="option-grid">
-            <label><input id="modePassword" name="generatorMode" type="radio" value="password" checked><span></span> Contraseña</label>
-            <label><input id="modePassphrase" name="generatorMode" type="radio" value="passphrase"><span></span> Frase</label>
+            <label><input id="modePassword" name="generatorMode" type="radio" value="password" checked><span aria-hidden="true"></span> Contraseña</label>
+            <label><input id="modePassphrase" name="generatorMode" type="radio" value="passphrase"><span aria-hidden="true"></span> Frase</label>
           </div>
         </fieldset>
         <div id="passwordOptions">
         <div class="range-heading"><label for="passwordLength">Longitud</label><strong id="lengthValue">20</strong></div>
         <input id="passwordLength" type="range" min="12" max="64" value="20">
         <div class="option-grid">
-          <label><input id="useUppercase" type="checkbox" checked><span></span> Mayúsculas</label>
-          <label><input id="useLowercase" type="checkbox" checked><span></span> Minúsculas</label>
-          <label><input id="useNumbers" type="checkbox" checked><span></span> Números</label>
-          <label><input id="useSymbols" type="checkbox" checked><span></span> Símbolos</label>
+          <label><input id="useUppercase" type="checkbox" checked><span aria-hidden="true"></span> Mayúsculas</label>
+          <label><input id="useLowercase" type="checkbox" checked><span aria-hidden="true"></span> Minúsculas</label>
+          <label><input id="useNumbers" type="checkbox" checked><span aria-hidden="true"></span> Números</label>
+          <label><input id="useSymbols" type="checkbox" checked><span aria-hidden="true"></span> Símbolos</label>
         </div>
         </div>
         <div id="passphraseOptions" hidden>
@@ -461,8 +461,8 @@
             <option value="_">Guion bajo (_)</option>
           </select>
           <div class="option-grid">
-            <label><input id="passphraseCapitalize" type="checkbox"><span></span> Mayúscula inicial</label>
-            <label><input id="passphraseNumber" type="checkbox"><span></span> Añadir un dígito</label>
+            <label><input id="passphraseCapitalize" type="checkbox"><span aria-hidden="true"></span> Mayúscula inicial</label>
+            <label><input id="passphraseNumber" type="checkbox"><span aria-hidden="true"></span> Añadir un dígito</label>
           </div>
         </div>
         <div class="dialog-actions"><button class="secondary-button" id="regenerateButton" type="button">↻ Generar otra</button><button class="primary-button" id="useGeneratedButton" value="default">Usar contraseña</button></div>
