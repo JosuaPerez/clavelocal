@@ -30,7 +30,7 @@ Revisión de seguridad hecha por el propio proyecto (con ayuda de un asistente d
 | Evidencia | Estática. En Chromium `print()` bloquea; en WebView2 no está verificado |
 | Impacto | Bajo: exposición de metadatos de la bóveda en papel o en un PDF elegido por la persona |
 | Arreglo | La clase se retira en el evento `afterprint`. Prueba e2e que comprueba que sigue activa hasta ese evento |
-| Gravedad / evidencia / estado | Baja / Sin verificar en WebView2 / **Corregido** |
+| Gravedad / evidencia / estado | Baja / Verificado a mano en la app instalada 0.8.0 (WebView2): la vista previa muestra solo la hoja de la clave / **Corregido** |
 
 ### CL-2026-12-02 · Copia «en formato anterior» huérfana si falla el guardado al activar
 
