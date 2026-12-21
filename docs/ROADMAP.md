@@ -17,7 +17,7 @@ La hoja de ruta es orientativa. Las decisiones se discuten en issues públicos y
 
 ## Siguiente
 
-- **Copia automática cifrada** en una carpeta elegida por la persona, sin restaurarse nunca sola.
+- **Copia automática cifrada** en una carpeta elegida por la persona, sin restaurarse nunca sola ([ADR 0004](adr/0004-copia-automatica-en-carpeta.md)).
 - **Verificar los importadores** con exportaciones reales ([#69](https://github.com/JosuaPerez/clavelocal/issues/69), [#70](https://github.com/JosuaPerez/clavelocal/issues/70)).
 - **Accesibilidad** revisada con lector de pantalla ([#71](https://github.com/JosuaPerez/clavelocal/issues/71)).
 - **Almacenamiento nativo** fuera de WebView2 ([ADR 0001](adr/0001-almacenamiento-nativo.md)), tras completar sus pruebas de cortes de luz y permisos.
